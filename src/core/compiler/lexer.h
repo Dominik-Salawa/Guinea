@@ -15,6 +15,7 @@ typedef enum guin_LexTokenEnum {
     guin_TK_DOT,
 
     guin_TK_var,
+    guin_TK_const,
 
     // DATA
     guin_TK_Int_val,
@@ -43,15 +44,13 @@ typedef enum guin_LexTokenEnum {
     guin_TK_class,
 
     // DATATYPES
+    guin_TK_void,
     guin_TK_func,
     guin_TK_int,
     guin_TK_number,
     guin_TK_char,
     guin_TK_bool,
     guin_TK_string,
-    guin_TK_dynamic,
-    guin_TK_void,
-
 
 // FOR ADDING OPERATIONS
 // PLEASE UPDATE guin_is_op

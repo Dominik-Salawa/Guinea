@@ -91,10 +91,62 @@ guin_ubyte guin_get_Precedence_level(guin_ExpressionNodeType type)
 
 guin_AST* guin_eval_variable_parser(guin_ParseState* pState, const bool in_global_scope)
 {
+	if (!pState) return NULL;
+
+	guin_LexTokenEnum mutability = pState->current.type;
+	if (mutability != guin_TK_var && mutability != guin_TK_const) {
+		pState->errmsg = "Expected a valid mutability!";
+		guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_NULL);
+		if (x) x->fail = true; else pState->err.out_of_mem = true;
+		return x;
+	}
+
+	guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_DECLARATION);
+	if (!x) goto out_of_mem_parser;
+
+	guin_advance_parser_MEM_SAFE(pState);
+
+	// getting the Type
+	guin_ParserType pt;
+	guin_STATUS s = guin_get_parser_type(pState, &x->declarationAST.info.type);
+	if (s == guin_MEM_FAIL) goto out_of_mem_parser;		
+	if (s == guin_FAIL) {
+		guin_destroy_AST(x);
+		x->fail = true;
+		return x;
+	}
+
+	printf("got %c%s\n", (pt.can_be_nil)? '!' : '\0', guin_ASTDatatype_to_string(pt.main));
+	exit(2);
+
+	guin_advance_parser_MEM_SAFE(pState);
+	if (pState->current.type != guin_TK_Identifier) {
+		pState->errmsg = "Expected an identifier!";
+		x->fail = true;
+		return x;
+	}
+	x->declarationAST.info.identifier = guin_copystring(&pState->current.string);
+	if (!x->declarationAST.info.identifier.content) goto out_of_mem_parser;
+
+	guin_advance_parser_MEM_SAFE(pState);
+
+	if (pState->current.type != guin_TK_ASSIGN) {
+		pState->errmsg = "Expected `=`!";
+		x->fail = true;
+		return x;
+	}
+
+	return x;
+
+out_of_mem_parser:
+	pState->err.out_of_mem = true;
+	guin_destroy_AST_ptr(&x);
 	return NULL;
 }
 guin_AST* guin_eval_namespace_parser(guin_ParseState* pState, const bool in_global_scope)
 {
+	if (!pState) return NULL;
+
 	guin_advance_parser_MEM_SAFE(pState);
 
 	if (guin_pState_current.type != guin_TK_Identifier) {
@@ -123,6 +175,8 @@ guin_AST* guin_eval_namespace_parser(guin_ParseState* pState, const bool in_glob
 		if (x) x->fail = true; else pState->err.out_of_mem = true;
 		return x;
 	}
+
+	printf("current: %s\n", guin_LexTokenEnum_to_string(pState->current.type));
 
 	{
 		// namespacing are compile-time only things, no need
@@ -186,6 +240,7 @@ typedef struct guin_ParseEvalLog {
 
 const static guin_ParseEvalLog parse_table[256] = {
 	[guin_TK_var]       = {guin_eval_variable_parser,     guin_CAN_IN_BOTH_SCOPE},
+	[guin_TK_const]     = {guin_eval_variable_parser,     guin_CAN_IN_BOTH_SCOPE},
 	[guin_TK_namespace] = {guin_eval_namespace_parser,    guin_CAN_IN_GLOBAL_SCOPE},
 
 	[guin_TK_CURLY_R]   = {guin_eval_end_of_scope_parser, guin_CAN_IN_BOTH_SCOPE},
@@ -237,20 +292,24 @@ guin_AST* guin_parse_segment(guin_ParseState* pState, const bool in_global_scope
 	else if (expr->empty) {
 		pState->errmsg = "Failed to fetch a statement!";
 		x->fail = true;
+		guin_destroy_ExpressionAST_ptr(&expr);
 		return x;
 	}
 	else if (in_global_scope) {
 		pState->errmsg = "Expressions are not allowed in global scopes!";
 		x->fail = true;
+		guin_destroy_ExpressionAST_ptr(&expr);
 		return x;
 	}
 	else if (expr->incomplete) {
 		pState->errmsg = "Expression was left incomplete!";
 		x->fail = true;
+		guin_destroy_ExpressionAST_ptr(&expr);
 		return x;
 	}
 	else if (expr->fail) {
 		x->fail = true;
+		guin_destroy_ExpressionAST_ptr(&expr);
 		return x;
 	}
 

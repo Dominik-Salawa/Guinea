@@ -38,4 +38,6 @@ void* guin_malloc(size_t size);
 void* guin_remalloc(void* ptr, size_t size);
 void  guin_mfree(void* ptr);
 
+extern const char* const guin_banner_text;
+
 #endif

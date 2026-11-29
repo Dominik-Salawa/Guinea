@@ -8,7 +8,34 @@
 #include "../../etc/log.h"
 
 
-char* guin_ASTDatatype_to_string(guin_ASTDatatype dt)
+struct guin_LexTokenEnumASTDatatype {
+	guin_LexTokenEnum x;
+	guin_ASTDatatype y;
+};
+
+
+const struct guin_LexTokenEnumASTDatatype guin_ast_primitive_dt_lextokenenum_to_astdatatype[] = {
+	{guin_TK_void,    guin_ASTDATATYPE_VOID},
+	{guin_TK_nil,     guin_ASTDATATYPE_NIL},
+	{guin_TK_int,     guin_ASTDATATYPE_INT},
+	{guin_TK_bool,    guin_ASTDATATYPE_BOOL},
+	{guin_TK_char,    guin_ASTDATATYPE_CHAR},
+	{guin_TK_string,  guin_ASTDATATYPE_STRING},
+	{guin_TK_func,    guin_ASTDATATYPE_FUNCTION},
+	{guin_TK_number,  guin_ASTDATATYPE_NUMBER},
+};
+
+
+guin_ASTDatatype 
+guin_LexTokenEnum_to_ASTDatatype(guin_LexTokenEnum x)
+{
+	for (size_t i = 0; i < sizeof(guin_ast_primitive_dt_lextokenenum_to_astdatatype)/sizeof(struct guin_LexTokenEnumASTDatatype); ++i)
+		if (guin_ast_primitive_dt_lextokenenum_to_astdatatype[i].x == x) return guin_ast_primitive_dt_lextokenenum_to_astdatatype[i].y;
+	return guin_ASTDATATYPE_NULL;
+}
+
+char*
+guin_ASTDatatype_to_string(guin_ASTDatatype dt)
 {
     switch (dt)
     {
@@ -20,7 +47,7 @@ char* guin_ASTDatatype_to_string(guin_ASTDatatype dt)
         case guin_ASTDATATYPE_FUNCTION:     return "function";
         case guin_ASTDATATYPE_STRING:       return "string";
         case guin_ASTDATATYPE_CHAR:         return "char";
-        case guin_ASTDATATYPE_DYNAMIC:      return "dynamic";
+        case guin_ASTDATATYPE_CLASS:        return "class";
 		case guin_ASTDATATYPE_VOID:			return "void";
     }
 	return "(null)";
@@ -28,7 +55,8 @@ char* guin_ASTDatatype_to_string(guin_ASTDatatype dt)
 
 
 
-int guin_get_pathway_count_of_ExpressionNodeAST(guin_ExpressionNodeType type)
+int
+guin_get_pathway_count_of_ExpressionNodeAST(guin_ExpressionNodeType type)
 {
     int pathways;
     switch (type)
@@ -505,7 +533,7 @@ void guin_destroy_VariableInfoAST(guin_VariableInfoAST* x)
 {
     if (!x) return;
     guin_clearstring(&x->identifier);
-    x->datatype = guin_ASTDATATYPE_NULL;
+    guin_destroy_ParserType(&x->type);
 }
 
 

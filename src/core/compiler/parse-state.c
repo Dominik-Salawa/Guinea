@@ -6,6 +6,64 @@
 #include "parse-state.h"
 #include "../../etc/log.h"
 
+void
+guin_destroy_ParserType(guin_ParserType* pt)
+{
+	if (pt->subscript) {
+		guin_destroy_ParserType(pt->subscript);
+		guin_mfree(pt->subscript);
+	}
+	*pt = (guin_ParserType){0};
+}
+
+guin_STATUS
+guin_get_parser_type(guin_ParseState* pState, guin_ParserType* pt)
+{
+	if (!pState || !pt) return guin_FAIL;
+	*pt = (guin_ParserType){0};
+
+	if (pState->current.type == guin_TK_not) {
+		pt->can_be_nil = false;
+		guin_advance_parser_MEM_SAFE(pState);
+	}
+	else pt->can_be_nil = true;
+
+	if (guin_LexTokenEnum_to_ASTDatatype(pState->current.type)) {
+		pt->main = guin_LexTokenEnum_to_ASTDatatype(pState->current.type);
+
+		if (pt->main == guin_ASTDATATYPE_FUNCTION) {
+			guin_advance_parser_MEM_SAFE(pState);
+
+			guin_ParserType* pt2 = guin_malloc(sizeof(guin_ParserType));
+			if (!pt2) goto out_of_mem_parser;
+
+			guin_STATUS s = guin_get_parser_type(pState, pt2);
+			if (s != guin_SUCCESS) {
+				*pt = (guin_ParserType){0};
+				guin_destroy_ParserType(pt2);
+				guin_mfree(pt2);
+				return s;
+			}
+
+			pt->subscript = pt2;
+		}
+	} else {
+		exit(1);
+	}
+	return guin_SUCCESS;
+
+out_of_mem_parser:
+	if (pt->subscript) {
+		guin_destroy_ParserType(pt->subscript);
+		guin_mfree(pt->subscript);
+	}
+	*pt = (guin_ParserType){0};
+	pState->err.out_of_mem = true;
+	return guin_MEM_FAIL;
+}
+
+
+
 guin_ParseScopeNode* 
 guin_init_ParseScopeNode_ptr(guin_ScopeType scopetype, guin_ASTDatatype ret_type)
 {
@@ -123,7 +181,7 @@ guin_get_descendant_of_Scope_ParseScopeNode(guin_ParseState* pState, guin_ScopeS
 
 // deep copies the string
 bool 
-guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_String* identifier, guin_ASTDatatype datatype)
+guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_String* identifier, //please make it so it deep copies and the ParseScopeNode shit is okay guin_ParserType datatype)
 {
     if (!pState || !identifier) return false;
 

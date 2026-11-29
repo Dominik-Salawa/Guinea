@@ -5,12 +5,15 @@
 #include <inttypes.h>
 #include "../../../include/declarations.h"
 #include "../../etc/strings.h"
+#include "parse-state.h"
 
 typedef struct guin_AST guin_AST;
 typedef struct guin_ASTScope guin_ASTScope;
 
+// for it to be a primitive type, it must be before CLASS and after NULL in this layout
+#define guin_ast_is_primitive_type(x) ((x) > guin_ASTDATATYPE_NULL && (x) < guin_ASTDATATYPE_CLASS)
 typedef enum guin_ASTDatatype {
-    guin_ASTDATATYPE_NULL = 0, // FOR ERRORS
+    guin_ASTDATATYPE_NULL = 0,
     guin_ASTDATATYPE_VOID,
     guin_ASTDATATYPE_NIL,
     guin_ASTDATATYPE_INT,
@@ -19,7 +22,7 @@ typedef enum guin_ASTDatatype {
     guin_ASTDATATYPE_FUNCTION,
     guin_ASTDATATYPE_STRING,
     guin_ASTDATATYPE_CHAR,
-    guin_ASTDATATYPE_DYNAMIC
+    guin_ASTDATATYPE_CLASS,
 } guin_ASTDatatype;
 char* guin_ASTDatatype_to_string(guin_ASTDatatype dt);
 
@@ -159,17 +162,8 @@ void guin_destroy_ExpressionAST_ptr(guin_ExpressionAST** x);
 
 typedef struct guin_VariableInfoAST {
     guin_String identifier; // the name attached to this variable
-    //ubyte structure_type; // the structure of this variable
-    //bool is_ptr;
-    // this is for whether the variable is allowed to be used in a global expression
-    bool allowed_in_global_expression;
+	guin_ParserType type; // for single datatype
     guin_LOCAL_SLOT_INT slot;
-
-    union {
-        guin_ASTDatatype datatype; // for single datatype
-        //ubyte* datatypes; // for multiple datatypes
-        //size_t data_types_size; // size of multiple datatypes
-    };
 } guin_VariableInfoAST;
 void guin_destroy_VariableInfoAST(guin_VariableInfoAST* x);
 

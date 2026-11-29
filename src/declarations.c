@@ -25,4 +25,11 @@ void* guin_remalloc(void* ptr, size_t size)
 void  guin_mfree(void* ptr)
 	{ free(ptr); }
 
+const char* const guin_banner_text =
+"  ____       _\n"
+" / ___|_   _(_)_ __   ___  __ _\n"
+"| |  _| | | | | '_ \\ / _ \\/ _` |\n"
+"| |_| | |_| | | | | |  __/ (_| |\n"
+" \\____|\\__,_|_|_| |_|\\___|\\__,_|";
+
 #endif
