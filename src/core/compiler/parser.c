@@ -160,9 +160,9 @@ guin_AST* guin_eval_eof_parser(guin_ParseState* pState, const bool in_global_sco
 {
 	if (!in_global_scope || !guin_IS_ROOT_NAMESPACE(pState->namespacing.current)) {
 		if (in_global_scope) {
-			pState->errmsg = "Reached the end of a file while in a scope!";
-		} else {
 			pState->errmsg = "Reached the end of a file while in a namespace!";
+		} else {
+			pState->errmsg = "Reached the end of a file while in a scope!";
 		}
 		guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_NULL);
 		if (x) x->fail = true; else pState->err.out_of_mem = true;
