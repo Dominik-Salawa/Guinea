@@ -33,6 +33,7 @@ char* guin_LexTokenEnum_to_string(guin_LexTokenEnum e)
         case guin_TK_continue:       return "continue";
         case guin_TK_break:          return "break";
 
+        case guin_TK_namespace:      return "namespace";
         case guin_TK_func:           return "func";
         case guin_TK_int:            return "int";
         case guin_TK_number:         return "number";
@@ -78,7 +79,7 @@ char* guin_LexTokenEnum_to_string(guin_LexTokenEnum e)
         case guin_TK_UNKNOWN:        return "UNKNOWN";
         case guin_TK_ERR:            return "ERR";
 
-        default:                return "(UNAVAILABLE)";
+        default:                	 return "(unavailable)";
     }
 }
 
@@ -100,13 +101,13 @@ static const struct guin_LexNodeStringToEnumData stringtoken[] = {
     {.string="NaN",         .type=guin_TK_NaN},
     {.string="Inf",         .type=guin_TK_Inf},
 
+    {.string="namespace",   .type=guin_TK_namespace},
     {.string="func",        .type=guin_TK_func},
     {.string="int",         .type=guin_TK_int},
     {.string="number",      .type=guin_TK_number},
     {.string="char",        .type=guin_TK_char},
     {.string="bool",        .type=guin_TK_bool},
     {.string="string",      .type=guin_TK_string},
-    {.string="dynamic",     .type=guin_TK_dynamic},
 
     {.string="if",          .type=guin_TK_if},
     {.string="else",        .type=guin_TK_else},

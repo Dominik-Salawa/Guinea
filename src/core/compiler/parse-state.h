@@ -59,6 +59,7 @@ typedef struct guin_NamespaceParseNode {
 
 // source is located in src/declarations.c
 extern const size_t MAX_NAMESPACE_DEPTH;
+#define guin_IS_ROOT_NAMESPACE(x) ((x)? (x)->prev == NULL : false)
 
 bool guin_init_NamespaceParseNode(guin_NamespaceParseNode* node, const char* name, guin_NamespaceParseNode* prev);
 bool guin_init_NamespaceParseNode_chown_of_name(guin_NamespaceParseNode* node, char* name, guin_NamespaceParseNode* prev);

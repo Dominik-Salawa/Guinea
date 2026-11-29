@@ -676,7 +676,6 @@ inline guin_AST* guin_init_AST_ptr(guin_ASTNodeType nodetype)
 }
 void guin_destroy_AST(guin_AST* g_ast)
 {
-    guin_log("destroying guin_AST...\n");
     switch (g_ast->nodetype)
     {
         case guin_ASTNODE_DECLARATION: { guin_destroy_VariableDeclarationAST(&g_ast->declarationAST);      break; }
@@ -694,7 +693,6 @@ void guin_destroy_AST(guin_AST* g_ast)
         case guin_ASTNODE_CONTINUE:              break;
     }
     g_ast->nodetype = guin_ASTNODE_IGNORE;
-    guin_log("done destroying guin_AST\n");
 }
 void guin_destroy_AST_ptr(guin_AST** g_ast)
 {

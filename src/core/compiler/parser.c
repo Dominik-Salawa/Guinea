@@ -82,9 +82,12 @@ guin_ubyte guin_get_Precedence_level(guin_ExpressionNodeType type)
     return 0;
 }
 
-#define guin_pState_prev    (pState->prev)
-#define guin_pState_current (pState->current)
-#define guin_pState_ahead   (pState->ahead)
+
+
+
+
+
+
 
 guin_AST* guin_eval_variable_parser(guin_ParseState* pState, const bool in_global_scope)
 {
@@ -92,8 +95,84 @@ guin_AST* guin_eval_variable_parser(guin_ParseState* pState, const bool in_globa
 }
 guin_AST* guin_eval_namespace_parser(guin_ParseState* pState, const bool in_global_scope)
 {
+	guin_advance_parser_MEM_SAFE(pState);
+
+	if (guin_pState_current.type != guin_TK_Identifier) {
+		pState->errmsg = "Expected an identifier!";
+		guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_NULL);
+		if (x) x->fail = true; else pState->err.out_of_mem = true;
+		return x;
+	}
+
+	if (!guin_push_Namespace(pState, guin_pState_current.string.content)) {
+		if (pState->err.namespacing_depth) {
+			pState->errmsg = "Namespacing depth exceeded!";
+			guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_NULL);
+			if (x) x->fail = true; else pState->err.out_of_mem = true;
+			return x;
+		}
+		pState->err.out_of_mem = true;
+		return NULL;
+	}
+
+	guin_advance_parser_MEM_SAFE(pState);
+
+	if (guin_pState_current.type != guin_TK_CURLY_L) {
+		pState->errmsg = "Expected a `{`!";
+		guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_NULL);
+		if (x) x->fail = true; else pState->err.out_of_mem = true;
+		return x;
+	}
+
+	{
+		// namespacing are compile-time only things, no need
+		// to produce an actual valid AST Node
+		guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_IGNORE);
+		if (!x) pState->err.out_of_mem = true;
+		return x;
+	}
+
+out_of_mem_parser:
+	pState->err.out_of_mem = true;
 	return NULL;
 }
+
+
+
+
+guin_AST* guin_eval_end_of_scope_parser(guin_ParseState* pState, const bool in_global_scope)
+{
+	if (in_global_scope && !guin_IS_ROOT_NAMESPACE(pState->namespacing.current)) {
+		guin_pop_Namespace(pState);
+		guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_IGNORE);
+		if (!x) pState->err.out_of_mem = true;
+		return x;
+	}
+	else {
+		pState->errmsg = "Unknown end of scope/namespace encountered!";
+		guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_NULL);
+		if (x) x->fail = true; else pState->err.out_of_mem = true;
+		return x;
+	}
+}
+
+guin_AST* guin_eval_eof_parser(guin_ParseState* pState, const bool in_global_scope)
+{
+	if (!in_global_scope || !guin_IS_ROOT_NAMESPACE(pState->namespacing.current)) {
+		if (in_global_scope) {
+			pState->errmsg = "Reached the end of a file while in a scope!";
+		} else {
+			pState->errmsg = "Reached the end of a file while in a namespace!";
+		}
+		guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_NULL);
+		if (x) x->fail = true; else pState->err.out_of_mem = true;
+		return x;
+	}
+	guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_END);
+	if (!x) pState->err.out_of_mem = true;
+	return x;
+}
+
 
 typedef guin_AST* (*guin_EvalFunc)(guin_ParseState* pState, const bool in_global_scope);
 #define guin_CAN_IN_GLOBAL_SCOPE (1)
@@ -106,22 +185,28 @@ typedef struct guin_ParseEvalLog {
 } guin_ParseEvalLog;
 
 const static guin_ParseEvalLog parse_table[256] = {
-	[guin_TK_var]       = {guin_eval_variable_parser,  guin_CAN_IN_BOTH_SCOPE},
-	[guin_TK_namespace] = {guin_eval_namespace_parser, guin_CAN_IN_GLOBAL_SCOPE},
+	[guin_TK_var]       = {guin_eval_variable_parser,     guin_CAN_IN_BOTH_SCOPE},
+	[guin_TK_namespace] = {guin_eval_namespace_parser,    guin_CAN_IN_GLOBAL_SCOPE},
+
+	[guin_TK_CURLY_R]   = {guin_eval_end_of_scope_parser, guin_CAN_IN_BOTH_SCOPE},
+	[guin_TK_EOF]       = {guin_eval_eof_parser,          guin_CAN_IN_BOTH_SCOPE},
 };
 
 guin_AST* guin_parse_segment(guin_ParseState* pState, const bool in_global_scope)
 {
-	if (!guin_advance_parser(pState))
+	if (!guin_advance_parser(pState)) {
+		pState->err.out_of_mem = true;
 		return NULL;
+	}
 
 	guin_ParseEvalLog entry = parse_table[pState->current.type];
+	printf("fetched %p %s\n", (void*)entry.func, guin_LexTokenEnum_to_string(pState->current.type));
 	if (entry.func) {
 		// if its allowed in global scopes
 		if (!(entry.status & guin_CAN_IN_GLOBAL_SCOPE) && in_global_scope) {
 			pState->errmsg = "Cannot use a statement in a global space!";
 			guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_NULL);
-			if (x) x->fail = true; 
+			if (x) x->fail = true; else pState->err.out_of_mem = true;
 			return x;
 		}
 
@@ -129,20 +214,24 @@ guin_AST* guin_parse_segment(guin_ParseState* pState, const bool in_global_scope
 		if (!(entry.status & guin_CAN_IN_LOCAL_SCOPE) && !in_global_scope) {
 			pState->errmsg = "Cannot use a statement in a local space!";
 			guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_NULL);
-			if (x) x->fail = true; 
+			if (x) x->fail = true; else pState->err.out_of_mem = true;
 			return x;
 		}
 
 		return entry.func(pState, in_global_scope);
 	}
-	// else if see if its an expression, if not, fail
+	// else if: see if its an end of a scope/namespace, else if its an expression, else, fail
 
 	guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_EXPRESSION);
-	if (!x) return NULL;
+	if (!x) {
+		pState->err.out_of_mem = true;
+		return NULL;
+	}
 
 	guin_ExpressionAST* expr = guin_eval_expression_parser(pState, in_global_scope);
 	if (!expr) {
 		guin_destroy_AST_ptr(&x);
+		pState->err.out_of_mem = true;
 		return NULL;
 	}
 	else if (expr->empty) {

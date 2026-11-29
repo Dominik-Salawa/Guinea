@@ -2,41 +2,35 @@
 #include "parser.h"
 #include "expressions.h"
 
-#define previous 	   (pState->prev)
-#define current        (pState->current)
-#define ahead          (pState->ahead)
-#define super_ahead    (pState->super_ahead)
-
 
 // it will move the parser forward by at least one, usually ending
 // on a field access dot (.) when it cant chain further
-//
 // ONLY call it when on the identifier
 guin_String*
 guin_expression_get_Namespace_string(guin_ParseState* pState)
 {
-	guin_String* ns    = guin_init_String_ptr();
+	guin_String* ns = guin_init_String_ptr();
 	if (!ns) { 
 		return NULL; 
 	}
 
 	guin_NamespaceParseNode* n = pState->namespacing.start;
-	char ch_for_namespace = ':';
 	guin_LexTokenEnum tk_for_namespace = guin_TK_COLON;
+	char ch_for_namespace = ':';
 
-	if (current.type == guin_TK_Identifier && ahead.type == tk_for_namespace) {
-		guin_NamespaceParseNode* tmp = guin_find_Namespace_in_Namespace(n, (const char**)&current.string.content, 1);
+	if (guin_pState_current.type == guin_TK_Identifier && guin_pState_ahead.type == tk_for_namespace) {
+		guin_NamespaceParseNode* tmp = guin_find_Namespace_in_Namespace(n, (const char**)&guin_pState_current.string.content, 1);
 		if (!tmp) {
 			return ns;
 		}
 		n = tmp;
 
-		if (!guin_stringconcat_char_w_len(ns, current.string.content, current.string.length)) {
+		if (!guin_stringconcat_char_w_len(ns, guin_pState_current.string.content, guin_pState_current.string.length)) {
 			guin_clearstring_ptr(&ns);
 			return NULL;
 		}
 
-		if (ahead.type != tk_for_namespace) {
+		if (guin_pState_ahead.type != tk_for_namespace) {
 			return ns;
 		}
 
@@ -51,21 +45,21 @@ guin_expression_get_Namespace_string(guin_ParseState* pState)
 	}
 
 	while (true) {
-		if (ahead.type == guin_TK_Identifier && super_ahead.type == tk_for_namespace) {
-			guin_NamespaceParseNode* tmp = guin_find_Namespace_in_Namespace(n, (const char**)&ahead.string.content, 1);
+		if (guin_pState_ahead.type == guin_TK_Identifier && guin_pState_super_ahead.type == tk_for_namespace) {
+			guin_NamespaceParseNode* tmp = guin_find_Namespace_in_Namespace(n, (const char**)&guin_pState_ahead.string.content, 1);
 			if (!tmp) {
 				return ns;
 			}
 			n = tmp;
 
-			if (!guin_stringconcat_char_w_len(ns, ahead.string.content, ahead.string.length)) {
+			if (!guin_stringconcat_char_w_len(ns, guin_pState_ahead.string.content, guin_pState_ahead.string.length)) {
 				guin_clearstring_ptr(&ns);
 				return NULL;
 			}
 
 			guin_advance_parser(pState);
 
-			if (ahead.type != tk_for_namespace) {
+			if (guin_pState_ahead.type != tk_for_namespace) {
 				return ns;
 			}
 
@@ -90,7 +84,7 @@ guin_eval_expression_value_parser(guin_ParseState* pState, const bool in_global_
 
 	bool is_namespace = false;
 	guin_ExpressionNodeAST* x = guin_init_ExpressionNodeAST_ptr();
-	switch (current.type) 
+	switch (guin_pState_current.type) 
 	{
 		case guin_TK_nil:
 			x->type = guin_EXPRNODE_NIL;
@@ -98,22 +92,22 @@ guin_eval_expression_value_parser(guin_ParseState* pState, const bool in_global_
 
 		case guin_TK_Int_val:
 			x->type = guin_EXPRNODE_INT;
-			x->data.integer = current.integer;
+			x->data.integer = guin_pState_current.integer;
 			break;
 
 		case guin_TK_Number_val:
 			x->type = guin_EXPRNODE_NUMBER;
-			x->data.number = current.number;
+			x->data.number = guin_pState_current.number;
 			break;
 
 		case guin_TK_Bool_val:
 			x->type = guin_EXPRNODE_BOOL;
-			x->data.bl = current.bl;
+			x->data.bl = guin_pState_current.bl;
 			break;
 
 		case guin_TK_String_val:
 			x->type = guin_EXPRNODE_STRING;
-			x->data.string = guin_copystring_as_ptr(&current.string);
+			x->data.string = guin_copystring_as_ptr(&guin_pState_current.string);
 			if (!x->data.string) {
 				guin_destroy_ExpressionNodeAST_ptr(&x);
 				return NULL;
@@ -127,14 +121,14 @@ guin_eval_expression_value_parser(guin_ParseState* pState, const bool in_global_
 				break;
 			}
 
-			guin_NamespaceParseNode* namespace = guin_find_Namespace(pState, (const char**)&current.string.content, 1);
-			if (namespace && ahead.type == guin_TK_DOT) {
+			guin_NamespaceParseNode* namespace = guin_find_Namespace(pState, (const char**)&guin_pState_current.string.content, 1);
+			if (namespace && guin_pState_ahead.type == guin_TK_DOT) {
 				guin_printf("%s\n", guin_expression_get_Namespace_string(pState));
 				exit(1);
 				break;
 			}
 
-			guin_VariableInfoAST* info = guin_get_var_info(pState, current.string.content);
+			guin_VariableInfoAST* info = guin_get_var_info(pState, guin_pState_current.string.content);
 			if (!info) {
 				x->fail = true;
 				pState->errmsg = "Identifier does not exist!";
@@ -143,7 +137,7 @@ guin_eval_expression_value_parser(guin_ParseState* pState, const bool in_global_
 
 			if (info->slot == 0) {
 				x->type = guin_EXPRNODE_GLOBAL_IDENTIFIER;
-				guin_String* str = guin_copystring_as_ptr(&current.string);
+				guin_String* str = guin_copystring_as_ptr(&guin_pState_current.string);
 				if (!str) {
 					guin_destroy_ExpressionNodeAST_ptr(&x);
 					return NULL;
@@ -174,11 +168,11 @@ guin_eval_expression_section_parser(guin_ParseState* pState, const bool in_globa
 	if (value->empty) return value;
 	if (value->fail)  return value;
 
-	if (guin_is_op(ahead.type)) {
+	if (guin_is_op(guin_pState_ahead.type)) {
 		guin_advance_parser(pState);
 
 		guin_ExpressionNodeAST* x = guin_init_ExpressionNodeAST_ptr();
-		x->type = guin_LexTokenEnum_to_ValidExpressionNodeType_Operation(current.type);
+		x->type = guin_LexTokenEnum_to_ValidExpressionNodeType_Operation(guin_pState_current.type);
 		x->left = value;
 
 		return x;
