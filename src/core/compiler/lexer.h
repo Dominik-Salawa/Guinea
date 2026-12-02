@@ -40,6 +40,7 @@ typedef enum guin_LexTokenEnum {
     guin_TK_continue,
     guin_TK_break,
 
+    guin_TK_import,
     guin_TK_namespace,
     guin_TK_class,
 
@@ -100,8 +101,8 @@ typedef struct {
     size_t length;
 
     union {
-        bool        bl;
-        char        ch;
+        bool           bl;
+        char           ch;
         guin_String    string;
         guin_int64     integer;
         guin_number64  number;

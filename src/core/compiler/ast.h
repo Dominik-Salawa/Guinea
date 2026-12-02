@@ -205,6 +205,12 @@ typedef struct guin_ClearLocalSlotAST {
 } guin_ClearLocalSlotAST;
 
 
+typedef struct guin_ImportAST {
+    guin_String  file_to_import;
+    guin_String* namespace_to_append;
+} guin_ImportAST;
+
+
 typedef struct guin_ReturnAST {
     guin_ExpressionNodeAST* expression;
 } guin_ReturnAST;
@@ -222,6 +228,11 @@ typedef enum guin_ASTNodeType {
     guin_ASTNODE_WHILE,
     guin_ASTNODE_SCOPE,
 
+	// should not be used for files, if you
+	// import a Guinea file, it should be embedded
+	// into the application
+	guiN_ASTNODE_IMPORT,
+
     guin_ASTNODE_BREAK,
     guin_ASTNODE_CONTINUE,
     guin_ASTNODE_RETURN,
@@ -234,6 +245,11 @@ typedef struct guin_AST {
     union {
         guin_VariableDeclarationAST declarationAST;
 		guin_ExpressionAST			expressionAST;
+		// should not be used for files, if you
+		// import a Guinea file, it should be embedded
+		// into the application
+		guin_ImportAST				importAST;
+
         guin_IfWhileAST             ifWhileAST;
         guin_ASTScope               scopeAST;
         guin_ClearLocalSlotAST      clearLocalSlotAST;

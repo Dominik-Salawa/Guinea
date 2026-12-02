@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
+#include "../../etc/stdlib/stdio.h"
 #include "../../etc/strings.h"
 #include "../../etc/log.h"
 #include "lexer.h"
@@ -289,11 +290,63 @@ guin_eval_eof_parser(guin_ParseState* pState, const bool in_global_scope)
 	return x;
 }
 
+
+
+guin_AST*
+guin_eval_import_parser(guin_ParseState* pState, const bool in_global_scope)
+{
+	if (!pState) return NULL;
+	guin_AST* x = guin_init_AST_ptr(guiN_ASTNODE_IMPORT);
+	if (!x) return NULL;
+
+	guin_advance_parser_MEM_SAFE(pState);
+	
+	if (pState->current.type != guin_TK_Identifier) {
+		pState->errmsg = "Expected an identifier!";
+		guin_destroy_AST_ptr(&x);
+	}
+
+	x->importAST.file_to_import = guin_init_String();
+	if (!x->importAST.file_to_import.content) goto out_of_mem_parser;
+
+	while (true) {
+		if (!guin_stringconcat(&x->importAST.file_to_import, &pState->current.string)) 
+			goto out_of_mem_parser;
+
+		if (pState->ahead.type != guin_TK_DIV)
+			break;
+
+		guin_advance_parser_MEM_SAFE(pState);
+
+		if (pState->ahead.type != guin_TK_Identifier) {
+			pState->errmsg = "Expected an identifer!";
+			guin_destroy_AST(x);
+			x->fail = true;
+			return x;
+		}
+
+		guin_advance_parser_MEM_SAFE(pState);
+
+		if (!guin_stringaddchar(&x->importAST.file_to_import, '/'))
+			goto out_of_mem_parser;
+	}
+
+	guin_printf("import %s under namespace %s\n", &x->importAST.file_to_import, &x->importAST.namespace_to_append);
+	return x;
+
+out_of_mem_parser:
+	guin_destroy_AST_ptr(&x);
+	return NULL;
+}
+
+
+
 guin_AST*
 guin_eval_ignore_tk_parser(guin_ParseState* pState, const bool in_global_scope)
 {
 	return guin_init_AST_ptr(guin_ASTNODE_IGNORE);
 }
+
 
 
 typedef guin_AST* (*guin_EvalFunc)(guin_ParseState* pState, const bool in_global_scope);
@@ -310,6 +363,7 @@ const static guin_ParseEvalLog parse_table[256] = {
 	[guin_TK_var]            = {guin_eval_variable_parser,     guin_CAN_IN_BOTH_SCOPE},
 	[guin_TK_const]          = {guin_eval_variable_parser,     guin_CAN_IN_BOTH_SCOPE},
 	[guin_TK_namespace]      = {guin_eval_namespace_parser,    guin_CAN_IN_GLOBAL_SCOPE},
+	[guin_TK_import]		 = {guin_eval_import_parser,	   guin_CAN_IN_GLOBAL_SCOPE},
 
 	[guin_TK_SEMI_COLON]     = {guin_eval_ignore_tk_parser,    guin_CAN_IN_BOTH_SCOPE},
 	[guin_TK_CURLY_R]        = {guin_eval_end_of_scope_parser, guin_CAN_IN_BOTH_SCOPE},

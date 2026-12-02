@@ -34,6 +34,7 @@ char* guin_LexTokenEnum_to_string(guin_LexTokenEnum e)
         case guin_TK_continue:       return "continue";
         case guin_TK_break:          return "break";
 
+		case guin_TK_import:		 return "import";
         case guin_TK_namespace:      return "namespace";
         case guin_TK_func:           return "func";
         case guin_TK_int:            return "int";
@@ -102,6 +103,7 @@ static const struct guin_LexNodeStringToEnumData stringtoken[] = {
     {.string="NaN",         .type=guin_TK_NaN},
     {.string="Inf",         .type=guin_TK_Inf},
 
+    {.string="import"   ,   .type=guin_TK_import},
     {.string="namespace",   .type=guin_TK_namespace},
     {.string="func",        .type=guin_TK_func},
     {.string="int",         .type=guin_TK_int},

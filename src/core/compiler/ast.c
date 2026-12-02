@@ -47,6 +47,7 @@ guin_cp_ASTType_as_ptr(guin_ASTType* t)
 
 	return x;
 }
+
 void
 guin_destroy_ASTType(guin_ASTType* pt)
 {
@@ -54,6 +55,7 @@ guin_destroy_ASTType(guin_ASTType* pt)
 		guin_destroy_ASTType_ptr(&pt->subscript);
 	*pt = (guin_ASTType){0};
 }
+
 void
 guin_destroy_ASTType_ptr(guin_ASTType** pt)
 {
@@ -676,7 +678,8 @@ guin_ASTScope guin_init_ASTScope(void)
 }
 
 // does NOT deepcopy pointers in it, just a lightcopy, BEWARE
-bool guin_add_AST_to_ASTScope(guin_ASTScope* x, guin_AST* toadd)
+bool 
+guin_add_AST_to_ASTScope(guin_ASTScope* x, guin_AST* toadd)
 {
     if (!x) return false;
 
@@ -698,7 +701,8 @@ bool guin_add_AST_to_ASTScope(guin_ASTScope* x, guin_AST* toadd)
     return true;
 }
 
-void guin_destroy_ASTScope(guin_ASTScope* x)
+void 
+guin_destroy_ASTScope(guin_ASTScope* x)
 {
     if (!x) return;
     if (!x->nodes) return;
@@ -715,14 +719,16 @@ void guin_destroy_ASTScope(guin_ASTScope* x)
 
 
 
-guin_IfWhileAST guin_init_IfWhileAST(void)
+guin_IfWhileAST 
+guin_init_IfWhileAST(void)
 {
     guin_IfWhileAST x = (guin_IfWhileAST){0};
     x.nodes = guin_init_ASTScope();
     return x;
 }
 
-void guin_destroy_IfWhileAST(guin_IfWhileAST* x)
+void 
+guin_destroy_IfWhileAST(guin_IfWhileAST* x)
 {
     if (!x) return;
     guin_destroy_ExpressionAST_ptr(&x->expression);
@@ -730,8 +736,17 @@ void guin_destroy_IfWhileAST(guin_IfWhileAST* x)
 }
 
 
+void 
+guin_destroy_ImportAST(guin_ImportAST* x)
+{
+	if (!x) return;
+	guin_clearstring(&x->file_to_import);
+	guin_clearstring_ptr(&x->namespace_to_append);
+}
 
-inline guin_AST* guin_init_AST_ptr(guin_ASTNodeType nodetype)
+
+guin_AST* 
+guin_init_AST_ptr(guin_ASTNodeType nodetype)
 {
     guin_AST* x = guin_malloc(sizeof(guin_AST));
     *x = (guin_AST){0};
@@ -739,7 +754,8 @@ inline guin_AST* guin_init_AST_ptr(guin_ASTNodeType nodetype)
     x->nodetype = nodetype;
     return x;
 }
-void guin_destroy_AST(guin_AST* g_ast)
+void 
+guin_destroy_AST(guin_AST* g_ast)
 {
     switch (g_ast->nodetype)
     {
@@ -749,6 +765,7 @@ void guin_destroy_AST(guin_AST* g_ast)
         case guin_ASTNODE_WHILE:       { guin_destroy_IfWhileAST(&g_ast->ifWhileAST);                      break; }
         case guin_ASTNODE_SCOPE:       { guin_destroy_ASTScope(&g_ast->scopeAST);                          break; }
         case guin_ASTNODE_RETURN:      { guin_destroy_ExpressionNodeAST_ptr(&g_ast->returnAST.expression); break; }
+		case guiN_ASTNODE_IMPORT:	   { guin_destroy_ImportAST(&g_ast->importAST); 				       break; }
 
         case guin_ASTNODE_NULL:                  break;
         case guin_ASTNODE_CLEAR_LOCAL_SLOT:      break;
