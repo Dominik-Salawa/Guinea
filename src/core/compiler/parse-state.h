@@ -11,15 +11,9 @@
 #include "../../../include/declarations.h"
 
 typedef struct guin_ParseState guin_ParseState;
+typedef struct guin_ExpressionAST guin_ExpressionAST;
 
 #define guin_parser_is_primitive_type(x) ((x) >= guin_TK_void && x <= guin_TK_string)
-typedef struct guin_ParserType {
-	guin_ASTDatatype main;
-	struct guin_ParserType* subscript; // for funcs and arrays
-	bool can_be_nil;
-} guin_ParserType;
-guin_STATUS guin_get_parser_type(guin_ParseState* pState, guin_ParserType* pt);
-
 
 typedef enum guin_ScopeType {
     guin_SCOPE_UNINIT = 0,
@@ -95,6 +89,10 @@ guin_NamespaceParseNode* guin_push_Namespace_chown_of_name(guin_ParseState* pSta
 guin_NamespaceParseNode* guin_push_Namespace(guin_ParseState* pState, const char* name);
 void guin_pop_Namespace(guin_ParseState* pState);
 
+// will get you the current namespace in string form
+// will not end with semi-colon (;), for vairables,
+// must concatenate manually
+guin_String* guin_get_current_Namespace_as_String_ptr(guin_ParseState* pState);
 
 
 
@@ -132,8 +130,11 @@ void guin_destroy_ParseScopeNode(guin_ParseScopeNode** pScope);
 bool guin_add_ParseScopeNode(guin_ParseState* pState, guin_ScopeType scopetype, guin_ASTDatatype ret_type);
 bool guin_pop_ParseScopeNode(guin_ParseState* pState, guin_ASTScope* x);
 guin_ParseScopeNode* guin_get_descendant_of_Scope_ParseScopeNode(guin_ParseState* pState, guin_ScopeSearchType searchtype);
-bool guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_String* identifier, guin_ASTDatatype datatype);
+guin_STATUS guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_VariableInfoAST** initialisation, guin_String* identifier, guin_ASTType* datatype);
 guin_VariableInfoAST* guin_get_var_info(guin_ParseState* pState, char* name);
+
+// pt is an address you give to expect to overwrite
+guin_STATUS guin_get_parser_type(guin_ParseState* pState, guin_ASTType* pt);
 
 bool guin_init_ParseState(guin_ParseState* pState, guin_String* file_content);
 void guin_destroy_ParseState(guin_ParseState* pState);

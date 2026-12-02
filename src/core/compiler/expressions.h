@@ -3,7 +3,9 @@
 
 #include <stdbool.h>
 #include "ast.h"
-#include "parser.h" 
+
+typedef struct guin_ExpressionAST guin_ExpressionAST;
+typedef struct guin_ParseState guin_ParseState;
 
 // Must start at the token where the expression should start, if it fails there, it wont move the position
 // If it is returned as incomplete, it means it was able to chain for a bit but was broken, if that is

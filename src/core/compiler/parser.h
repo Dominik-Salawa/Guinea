@@ -1,15 +1,12 @@
 #ifndef guin_PARSER_h
 #define guin_PARSER_h
 
-#include <stdio.h>
 #include <stdbool.h>
-#include <string.h>
-#include "../../etc/strings.h"
-#include "lexer.h"
-#include "parse-state.h"
-#include "expressions.h"
-#include "ast.h"
 #include "../../../include/declarations.h"
+#include "lexer.h"
+#include "expressions.h"
+#include "parse-state.h"
+#include "ast.h"
 
 guin_AST* guin_parse_segment(guin_ParseState* pState, const bool in_global_scope);
 

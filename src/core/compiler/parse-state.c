@@ -6,21 +6,15 @@
 #include "parse-state.h"
 #include "../../etc/log.h"
 
-void
-guin_destroy_ParserType(guin_ParserType* pt)
-{
-	if (pt->subscript) {
-		guin_destroy_ParserType(pt->subscript);
-		guin_mfree(pt->subscript);
-	}
-	*pt = (guin_ParserType){0};
-}
 
+// pt is an address you give to expect to overwrite
 guin_STATUS
-guin_get_parser_type(guin_ParseState* pState, guin_ParserType* pt)
+guin_get_parser_type(guin_ParseState* pState, guin_ASTType* pt)
 {
-	if (!pState || !pt) return guin_FAIL;
-	*pt = (guin_ParserType){0};
+	if (!pState || !pt) {
+		return guin_FAIL;
+	}
+	*pt = (guin_ASTType){0};
 
 	if (pState->current.type == guin_TK_not) {
 		pt->can_be_nil = false;
@@ -28,19 +22,19 @@ guin_get_parser_type(guin_ParseState* pState, guin_ParserType* pt)
 	}
 	else pt->can_be_nil = true;
 
-	if (guin_LexTokenEnum_to_ASTDatatype(pState->current.type)) {
+	if (guin_LexTokenEnum_to_ASTDatatype(pState->current.type) != guin_ASTDATATYPE_NULL) {
 		pt->main = guin_LexTokenEnum_to_ASTDatatype(pState->current.type);
 
 		if (pt->main == guin_ASTDATATYPE_FUNCTION) {
 			guin_advance_parser_MEM_SAFE(pState);
 
-			guin_ParserType* pt2 = guin_malloc(sizeof(guin_ParserType));
+			guin_ASTType* pt2 = guin_malloc(sizeof(guin_ASTType));
 			if (!pt2) goto out_of_mem_parser;
 
 			guin_STATUS s = guin_get_parser_type(pState, pt2);
 			if (s != guin_SUCCESS) {
-				*pt = (guin_ParserType){0};
-				guin_destroy_ParserType(pt2);
+				*pt = (guin_ASTType){0};
+				guin_destroy_ASTType(pt2);
 				guin_mfree(pt2);
 				return s;
 			}
@@ -48,16 +42,16 @@ guin_get_parser_type(guin_ParseState* pState, guin_ParserType* pt)
 			pt->subscript = pt2;
 		}
 	} else {
-		exit(1);
+		return guin_FAIL;
 	}
 	return guin_SUCCESS;
 
 out_of_mem_parser:
 	if (pt->subscript) {
-		guin_destroy_ParserType(pt->subscript);
+		guin_destroy_ASTType(pt->subscript);
 		guin_mfree(pt->subscript);
 	}
-	*pt = (guin_ParserType){0};
+	*pt = (guin_ASTType){0};
 	pState->err.out_of_mem = true;
 	return guin_MEM_FAIL;
 }
@@ -180,19 +174,22 @@ guin_get_descendant_of_Scope_ParseScopeNode(guin_ParseState* pState, guin_ScopeS
 }
 
 // deep copies the string
-bool 
-guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_String* identifier, //please make it so it deep copies and the ParseScopeNode shit is okay guin_ParserType datatype)
+// initialisation is meant to be cp for you, if it is NULL after the function,
+// check the return STATUS
+guin_STATUS 
+guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_VariableInfoAST** initialisation, guin_String* identifier, guin_ASTType* datatype)
 {
-    if (!pState || !identifier) return false;
+    if (!pState || !identifier) return guin_FAIL;
+	*initialisation = NULL;
 
 	if (identifier->length == 0) {
 		guin_log("identifier has no length!\n");
-		return false;
+		return guin_FAIL;
 	}
 
     if (!pState->scope_top) {
         guin_log("there is no scope top!\n");
-        return false;
+        return guin_FAIL;
     }
 
     guin_ParseScopeNode* top = pState->scope_top;
@@ -203,7 +200,7 @@ guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_String* identifie
         guin_VariableInfoAST* tmp = guin_remalloc(top->var_info.arr, top->var_info.size * sizeof(guin_VariableInfoAST));
         if (!tmp) {
             top->var_info.size = original_size;
-            return false;
+            return guin_MEM_FAIL;
         }
         top->var_info.arr = tmp;
     }
@@ -231,13 +228,23 @@ guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_String* identifie
         slot_number = 0;
     }
 
-    guin_VariableInfoAST x = (guin_VariableInfoAST){
-        .datatype = datatype,
-        .identifier = guin_copystring(identifier),
+	guin_ASTType* dt = guin_cp_ASTType_as_ptr(datatype);
+	if (!dt) {
+		return guin_MEM_FAIL;
+	}
+	guin_String* str = guin_copystring_as_ptr(identifier);
+	if (!str) {
+		guin_destroy_ASTType_ptr(&dt);
+		return guin_MEM_FAIL;
+	}
+	
+    top->var_info.arr[top->var_info.length] = (guin_VariableInfoAST){
+        .type = dt,
+        .identifier = str,
         .slot = slot_number
     };
-    top->var_info.arr[top->var_info.length++] = x;
-    return true;
+	*initialisation = &top->var_info.arr[top->var_info.length++];
+    return guin_SUCCESS;
 }
 
 // DO NOT guin_mfree
@@ -249,8 +256,8 @@ guin_get_var_info(guin_ParseState* pState, char* name)
     while (current) {
         guin_log("checking %zu %zu\n", current->var_info.length, current->var_info.size);
         for (size_t i = 0; i < current->var_info.length; ++i) {
-            guin_log("comparing %s... %d\n", current->var_info.arr[i].identifier.content);
-            if (strcmp(current->var_info.arr[i].identifier.content, name) == 0) {
+            guin_log("comparing %s... %d\n", current->var_info.arr[i].identifier->content);
+            if (strcmp(current->var_info.arr[i].identifier->content, name) == 0) {
                 return &current->var_info.arr[i];
             }
         }
@@ -551,6 +558,39 @@ guin_pop_Namespace(guin_ParseState* pState)
 	--pState->namespacing.depth;
 	pState->namespacing.current = pState->namespacing.current->prev;
 }
+
+
+guin_String*
+guin_get_current_Namespace_as_String_ptr(guin_ParseState* pState)
+{
+	if (!pState) return NULL;
+
+	guin_String* s = guin_init_String_ptr();
+	if (!s) return NULL;
+
+	guin_NamespaceParseNode* current = pState->namespacing.current;
+	if (!current) {
+		guin_clearstring_ptr(&s);
+		return NULL;
+	}
+
+	while (current->prev) {
+		if (!guin_stringconcat_charptr(s, current->name)) {
+			guin_clearstring_ptr(&s);
+			return NULL;
+		}
+		if (current->prev->prev) {
+			if (!guin_stringaddchar(s, ':')) {
+				guin_clearstring_ptr(&s);
+				return NULL;
+			}
+		}
+		current = current->prev;
+	}
+
+	return s;
+}
+
 
 
 #endif

@@ -2,10 +2,8 @@
 #define guin_AST_h
 
 #include <stdlib.h>
-#include <inttypes.h>
 #include "../../../include/declarations.h"
 #include "../../etc/strings.h"
-#include "parse-state.h"
 
 typedef struct guin_AST guin_AST;
 typedef struct guin_ASTScope guin_ASTScope;
@@ -25,6 +23,17 @@ typedef enum guin_ASTDatatype {
     guin_ASTDATATYPE_CLASS,
 } guin_ASTDatatype;
 char* guin_ASTDatatype_to_string(guin_ASTDatatype dt);
+
+
+typedef struct guin_ASTType {
+	guin_ASTDatatype main;
+	struct guin_ASTType* subscript; // for funcs and arrays
+	bool can_be_nil;
+} guin_ASTType;
+guin_ASTType* guin_cp_ASTType_as_ptr(guin_ASTType* t);
+void guin_destroy_ASTType(guin_ASTType* pt);
+void guin_destroy_ASTType_ptr(guin_ASTType** pt);
+
 
 
 typedef enum guin_ExpressionNodeType {
@@ -161,8 +170,8 @@ void guin_destroy_ExpressionAST_ptr(guin_ExpressionAST** x);
 
 
 typedef struct guin_VariableInfoAST {
-    guin_String identifier; // the name attached to this variable
-	guin_ParserType type; // for single datatype
+    guin_String* identifier; // the name attached to this variable
+	guin_ASTType* type; // for single datatype
     guin_LOCAL_SLOT_INT slot;
 } guin_VariableInfoAST;
 void guin_destroy_VariableInfoAST(guin_VariableInfoAST* x);

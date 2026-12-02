@@ -1,12 +1,12 @@
 #ifndef guin_AST_c
 #define guin_AST_c
 
-#include "ast.h"
 #include "../../etc/strings.h"
 #include "../../etc/strings.h"
 #include "../bytecode.h"
 #include "../../etc/log.h"
-
+#include "parser.h"
+#include "ast.h"
 
 struct guin_LexTokenEnumASTDatatype {
 	guin_LexTokenEnum x;
@@ -24,6 +24,43 @@ const struct guin_LexTokenEnumASTDatatype guin_ast_primitive_dt_lextokenenum_to_
 	{guin_TK_func,    guin_ASTDATATYPE_FUNCTION},
 	{guin_TK_number,  guin_ASTDATATYPE_NUMBER},
 };
+
+
+
+guin_ASTType*
+guin_cp_ASTType_as_ptr(guin_ASTType* t)
+{
+	if (!t) return NULL;
+
+	guin_ASTType* x = guin_malloc(sizeof(guin_ASTType));
+	if (!x) return NULL;
+	else *x = *t;
+
+	if (t->subscript) {
+		guin_ASTType* x2 = guin_cp_ASTType_as_ptr(t->subscript);
+		if (!x2) {
+			guin_mfree(x);
+			return NULL;
+		}
+		x->subscript = x2;
+	}
+
+	return x;
+}
+void
+guin_destroy_ASTType(guin_ASTType* pt)
+{
+	if (pt->subscript)
+		guin_destroy_ASTType_ptr(&pt->subscript);
+	*pt = (guin_ASTType){0};
+}
+void
+guin_destroy_ASTType_ptr(guin_ASTType** pt)
+{
+	guin_destroy_ASTType(*pt);
+	guin_mfree(*pt);
+	*pt = NULL;
+}
 
 
 guin_ASTDatatype 
@@ -526,14 +563,14 @@ void guin_destroy_VariableDeclarationAST(guin_VariableDeclarationAST* x)
 {
     if (!x) return;
     guin_destroy_ExpressionAST_ptr(&x->expression);
-    guin_clearstring(&x->info.identifier);
+    guin_clearstring_ptr(&x->info.identifier);
 }
 
 void guin_destroy_VariableInfoAST(guin_VariableInfoAST* x)
 {
     if (!x) return;
-    guin_clearstring(&x->identifier);
-    guin_destroy_ParserType(&x->type);
+    guin_clearstring_ptr(&x->identifier);
+    guin_destroy_ASTType_ptr(&x->type);
 }
 
 
