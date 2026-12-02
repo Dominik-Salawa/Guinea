@@ -331,7 +331,10 @@ guin_eval_import_parser(guin_ParseState* pState, const bool in_global_scope)
 			goto out_of_mem_parser;
 	}
 
-	guin_printf("import %s under namespace %s\n", &x->importAST.file_to_import, &x->importAST.namespace_to_append);
+	x->importAST.namespace_to_append = guin_get_current_Namespace_as_String_ptr(pState);
+	if (!x->importAST.namespace_to_append) goto out_of_mem_parser;
+
+	guin_printf("import %s under namespace %s\n", &x->importAST.file_to_import, x->importAST.namespace_to_append);
 	return x;
 
 out_of_mem_parser:
