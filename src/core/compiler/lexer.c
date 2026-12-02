@@ -16,6 +16,7 @@ char* guin_LexTokenEnum_to_string(guin_LexTokenEnum e)
     {
         case guin_TK_Identifier:     return "identifier";
         case guin_TK_var:            return "var";
+        case guin_TK_const:          return "const";
 
         case guin_TK_Int_val:        return "(int)";
         case guin_TK_Number_val:     return "(number)";
@@ -119,6 +120,7 @@ static const struct guin_LexNodeStringToEnumData stringtoken[] = {
     {.string="return",      .type=guin_TK_return},
 
     {.string="var",         .type=guin_TK_var},
+    {.string="const",       .type=guin_TK_const},
 };
 
 static const struct guin_LexNodeCharToEnumData chartoken[] = {
