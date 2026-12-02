@@ -182,7 +182,6 @@ typedef struct guin_VariableDeclarationAST {
     guin_VariableInfoAST info;
     guin_ExpressionAST* expression;
     guin_LOCAL_SLOT_INT slot;
-	bool mutable;
 } guin_VariableDeclarationAST;
 void guin_destroy_VariableDeclarationAST(guin_VariableDeclarationAST* x);
 

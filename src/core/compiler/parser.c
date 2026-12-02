@@ -188,7 +188,10 @@ guin_eval_variable_parser(guin_ParseState* pState, const bool in_global_scope)
 
 	x->declarationAST.expression = expr;
 
-	printf("%c%s %s\n", (x->declarationAST.info.type->can_be_nil)? '\0' : '!', guin_ASTDatatype_to_string(x->declarationAST.info.type->main), x->declarationAST.info.identifier->content);
+	printf("%s %c%s %s =\n", (x->declarationAST.info.mutable)? "var" : "const", (x->declarationAST.info.type->can_be_nil)? '\0' : '!', guin_ASTDatatype_to_string(x->declarationAST.info.type->main), x->declarationAST.info.identifier->content);
+	guin_log_push_layer();
+	guin_log_ExpressionNodeAST(expr->top);
+	guin_log_pop_layer();
 	return x;
 
 out_of_mem_parser:
