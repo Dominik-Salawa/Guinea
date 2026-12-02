@@ -105,6 +105,8 @@ guin_eval_variable_parser(guin_ParseState* pState, const bool in_global_scope)
 	guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_DECLARATION);
 	if (!x) goto out_of_mem_parser;
 
+	x->declarationAST.info.mutable = mutability == guin_TK_var;
+
 	x->declarationAST.info.type = guin_malloc(sizeof(guin_ASTType));
 	if (!x->declarationAST.info.type) goto out_of_mem_parser;
 
@@ -150,7 +152,7 @@ guin_eval_variable_parser(guin_ParseState* pState, const bool in_global_scope)
 	}
 
 	guin_VariableInfoAST* vd;
-	s = guin_add_ParseScopeNode_variable(pState, &vd, x->declarationAST.info.identifier, x->declarationAST.info.type);
+	s = guin_add_ParseScopeNode_variable(pState, &vd, x->declarationAST.info.identifier, x->declarationAST.info.type, mutability == guin_TK_var);
 	
 	if (s == guin_MEM_FAIL) goto out_of_mem_parser;
 	if (s == guin_FAIL) {
@@ -159,7 +161,6 @@ guin_eval_variable_parser(guin_ParseState* pState, const bool in_global_scope)
 		return x;
 	}
 	x->declarationAST.slot = vd->slot;
-
 	guin_advance_parser_MEM_SAFE(pState);
 
 	guin_ExpressionAST* expr = guin_eval_expression_parser(pState, in_global_scope);
@@ -187,7 +188,7 @@ guin_eval_variable_parser(guin_ParseState* pState, const bool in_global_scope)
 
 	x->declarationAST.expression = expr;
 
-	printf("%c%s %s\n", (x->declarationAST.info.type->can_be_nil)? '!' : '\0', guin_ASTDatatype_to_string(x->declarationAST.info.type->main), x->declarationAST.info.identifier->content);
+	printf("%c%s %s\n", (x->declarationAST.info.type->can_be_nil)? '\0' : '!', guin_ASTDatatype_to_string(x->declarationAST.info.type->main), x->declarationAST.info.identifier->content);
 	return x;
 
 out_of_mem_parser:

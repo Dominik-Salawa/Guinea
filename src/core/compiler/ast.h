@@ -173,6 +173,7 @@ typedef struct guin_VariableInfoAST {
     guin_String* identifier; // the name attached to this variable
 	guin_ASTType* type; // for single datatype
     guin_LOCAL_SLOT_INT slot;
+	bool mutable;
 } guin_VariableInfoAST;
 void guin_destroy_VariableInfoAST(guin_VariableInfoAST* x);
 
@@ -181,6 +182,7 @@ typedef struct guin_VariableDeclarationAST {
     guin_VariableInfoAST info;
     guin_ExpressionAST* expression;
     guin_LOCAL_SLOT_INT slot;
+	bool mutable;
 } guin_VariableDeclarationAST;
 void guin_destroy_VariableDeclarationAST(guin_VariableDeclarationAST* x);
 

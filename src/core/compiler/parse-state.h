@@ -130,7 +130,7 @@ void guin_destroy_ParseScopeNode(guin_ParseScopeNode** pScope);
 bool guin_add_ParseScopeNode(guin_ParseState* pState, guin_ScopeType scopetype, guin_ASTDatatype ret_type);
 bool guin_pop_ParseScopeNode(guin_ParseState* pState, guin_ASTScope* x);
 guin_ParseScopeNode* guin_get_descendant_of_Scope_ParseScopeNode(guin_ParseState* pState, guin_ScopeSearchType searchtype);
-guin_STATUS guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_VariableInfoAST** initialisation, guin_String* identifier, guin_ASTType* datatype);
+guin_STATUS guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_VariableInfoAST** initialisation, guin_String* identifier, guin_ASTType* datatype, bool mutable);
 guin_VariableInfoAST* guin_get_var_info(guin_ParseState* pState, char* name);
 
 // pt is an address you give to expect to overwrite

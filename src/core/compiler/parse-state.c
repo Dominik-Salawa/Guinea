@@ -177,7 +177,7 @@ guin_get_descendant_of_Scope_ParseScopeNode(guin_ParseState* pState, guin_ScopeS
 // initialisation is meant to be cp for you, if it is NULL after the function,
 // check the return STATUS
 guin_STATUS 
-guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_VariableInfoAST** initialisation, guin_String* identifier, guin_ASTType* datatype)
+guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_VariableInfoAST** initialisation, guin_String* identifier, guin_ASTType* datatype, bool mutable)
 {
     if (!pState || !identifier) return guin_FAIL;
 	*initialisation = NULL;
@@ -241,7 +241,8 @@ guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_VariableInfoAST**
     top->var_info.arr[top->var_info.length] = (guin_VariableInfoAST){
         .type = dt,
         .identifier = str,
-        .slot = slot_number
+        .slot = slot_number,
+		.mutable = mutable
     };
 	*initialisation = &top->var_info.arr[top->var_info.length++];
     return guin_SUCCESS;
@@ -574,18 +575,25 @@ guin_get_current_Namespace_as_String_ptr(guin_ParseState* pState)
 		return NULL;
 	}
 
+	const char* namespace[MAX_NAMESPACE_DEPTH];
+	size_t i = MAX_NAMESPACE_DEPTH;
+
 	while (current->prev) {
-		if (!guin_stringconcat_charptr(s, current->name)) {
+		namespace[--i] = current->name;
+		current = current->prev;
+	}
+
+	for (size_t j = i; j < MAX_NAMESPACE_DEPTH; ++j) {
+		if (!guin_stringconcat_charptr(s, namespace[j])) {
 			guin_clearstring_ptr(&s);
 			return NULL;
 		}
-		if (current->prev->prev) {
+		if (j+1 < MAX_NAMESPACE_DEPTH) {
 			if (!guin_stringaddchar(s, ':')) {
 				guin_clearstring_ptr(&s);
 				return NULL;
 			}
 		}
-		current = current->prev;
 	}
 
 	return s;
