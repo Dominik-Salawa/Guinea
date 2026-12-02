@@ -202,37 +202,28 @@ guin_eval_expression_parser(guin_ParseState* pState, const bool in_global_scope)
 	if (!tree) return NULL;
 
 	guin_ExpressionNodeAST* root = guin_eval_expression_section_parser(pState, in_global_scope);
-	if (!root) return NULL;
+	if (!root) {
+		guin_destroy_ExpressionAST_ptr(&tree);
+		return NULL;
+	}
 
 	if (root->fail) {
 		// errorpoint
 		guin_destroy_ExpressionNodeAST_ptr(&root);
 
-		guin_ExpressionAST* final = guin_init_ExpressionAST_ptr();
-		if (!final) return NULL;
-
-		final->fail = true;
-		return final;
+		tree->fail = true;
+		return tree;
 	}
 	else if (root->empty) {
 		// errorpoint
 		guin_destroy_ExpressionNodeAST_ptr(&root);
 
-		guin_ExpressionAST* final = guin_init_ExpressionAST_ptr();
-		if (!final) return NULL;
-
-		final->empty = true;
-		return final;
+		tree->fail = true;
+		return tree;
 	}
 	else if (guin_get_pathway_count_of_ExpressionNodeAST(root->type) < 2) {
-		guin_ExpressionAST* final = guin_init_ExpressionAST_ptr();
-		if (!final) {
-			guin_destroy_ExpressionNodeAST_ptr(&root);
-			return NULL;
-		}
-
-		final->top = root;
-		return final;
+		tree->top = root;
+		return tree;
 	} 
 	//else fix the tree!!
 
@@ -297,7 +288,8 @@ guin_eval_expression_parser(guin_ParseState* pState, const bool in_global_scope)
 			current_place = chain;
 		}
 	} while (true);
-	
+
 	tree->top = root;
+
 	return tree;
 }

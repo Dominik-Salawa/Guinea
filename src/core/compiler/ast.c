@@ -565,7 +565,8 @@ void guin_destroy_VariableDeclarationAST(guin_VariableDeclarationAST* x)
 {
     if (!x) return;
     guin_destroy_ExpressionAST_ptr(&x->expression);
-    guin_clearstring_ptr(&x->info.identifier);
+	guin_destroy_VariableInfoAST(&x->info);
+	x->slot = 0;
 }
 
 void guin_destroy_VariableInfoAST(guin_VariableInfoAST* x)
@@ -573,6 +574,7 @@ void guin_destroy_VariableInfoAST(guin_VariableInfoAST* x)
     if (!x) return;
     guin_clearstring_ptr(&x->identifier);
     guin_destroy_ASTType_ptr(&x->type);
+	*x = (guin_VariableInfoAST){0};
 }
 
 

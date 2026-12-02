@@ -164,34 +164,31 @@ guin_eval_variable_parser(guin_ParseState* pState, const bool in_global_scope)
 	x->declarationAST.slot = vd->slot;
 	guin_advance_parser_MEM_SAFE(pState);
 
-	guin_ExpressionAST* expr = guin_eval_expression_parser(pState, in_global_scope);
-	if (!expr) goto out_of_mem_parser;
-	if (expr->fail) {
+	x->declarationAST.expression = guin_eval_expression_parser(pState, in_global_scope);
+	if (!x->declarationAST.expression) goto out_of_mem_parser;
+
+	if (x->declarationAST.expression->fail) {
+		if (!pState->errmsg) pState->errmsg = "Expression failed!";
 		guin_destroy_AST(x);
-		guin_destroy_ExpressionAST_ptr(&expr);
 		x->fail = true;
 		return x;
 	}
-	if (expr->empty) {
+	if (x->declarationAST.expression->empty) {
 		pState->errmsg = "Expected an expression, got none!";
 		guin_destroy_AST(x);
-		guin_destroy_ExpressionAST_ptr(&expr);
 		x->fail = true;
 		return x;
 	}
-	if (expr->incomplete) {
+	if (x->declarationAST.expression->incomplete) {
 		pState->errmsg = "Expected a completed expression!";
 		guin_destroy_AST(x);
-		guin_destroy_ExpressionAST_ptr(&expr);
 		x->fail = true;
 		return x;
 	}
-
-	x->declarationAST.expression = expr;
 
 	printf("%s %c%s %s =\n", (x->declarationAST.info.mutable)? "var" : "const", (x->declarationAST.info.type->can_be_nil)? '\0' : '!', guin_ASTDatatype_to_string(x->declarationAST.info.type->main), x->declarationAST.info.identifier->content);
 	guin_log_push_layer();
-	guin_log_ExpressionNodeAST(expr->top);
+	guin_log_ExpressionNodeAST(x->declarationAST.expression->top);
 	guin_log_pop_layer();
 	return x;
 
@@ -360,17 +357,18 @@ typedef guin_AST* (*guin_EvalFunc)(guin_ParseState* pState, const bool in_global
 typedef struct guin_ParseEvalLog {
 	const guin_EvalFunc func;
 	const guin_ubyte status;
+	const bool requires_semi_colon;
 } guin_ParseEvalLog;
 
 const static guin_ParseEvalLog parse_table[256] = {
-	[guin_TK_var]            = {guin_eval_variable_parser,     guin_CAN_IN_BOTH_SCOPE},
-	[guin_TK_const]          = {guin_eval_variable_parser,     guin_CAN_IN_BOTH_SCOPE},
-	[guin_TK_namespace]      = {guin_eval_namespace_parser,    guin_CAN_IN_GLOBAL_SCOPE},
-	[guin_TK_import]		 = {guin_eval_import_parser,	   guin_CAN_IN_GLOBAL_SCOPE},
+	[guin_TK_var]            = {guin_eval_variable_parser,     guin_CAN_IN_BOTH_SCOPE,		.requires_semi_colon=true},
+	[guin_TK_const]          = {guin_eval_variable_parser,     guin_CAN_IN_BOTH_SCOPE,		.requires_semi_colon=true},
+	[guin_TK_namespace]      = {guin_eval_namespace_parser,    guin_CAN_IN_GLOBAL_SCOPE,	.requires_semi_colon=false},
+	[guin_TK_import]		 = {guin_eval_import_parser,	   guin_CAN_IN_GLOBAL_SCOPE,	.requires_semi_colon=true},
 
-	[guin_TK_SEMI_COLON]     = {guin_eval_ignore_tk_parser,    guin_CAN_IN_BOTH_SCOPE},
-	[guin_TK_CURLY_R]        = {guin_eval_end_of_scope_parser, guin_CAN_IN_BOTH_SCOPE},
-	[guin_TK_EOF]            = {guin_eval_eof_parser,          guin_CAN_IN_BOTH_SCOPE},
+	[guin_TK_SEMI_COLON]     = {guin_eval_ignore_tk_parser,    guin_CAN_IN_BOTH_SCOPE,   	.requires_semi_colon=false},
+	[guin_TK_CURLY_R]        = {guin_eval_end_of_scope_parser, guin_CAN_IN_BOTH_SCOPE,		.requires_semi_colon=false},
+	[guin_TK_EOF]            = {guin_eval_eof_parser,          guin_CAN_IN_BOTH_SCOPE,		.requires_semi_colon=false},
 };
 
 guin_AST* 
@@ -400,7 +398,28 @@ guin_parse_segment(guin_ParseState* pState, const bool in_global_scope)
 			return x;
 		}
 
-		return entry.func(pState, in_global_scope);
+		guin_AST* x = entry.func(pState, in_global_scope);
+		if (!x) return NULL;
+
+		if (x->fail)
+			return x;
+
+		if (entry.requires_semi_colon) {
+			if (!guin_advance_parser(pState)) {
+				guin_destroy_AST_ptr(&x);
+				pState->err.out_of_mem = true;
+				return NULL;
+			}
+
+			if (pState->current.type != guin_TK_SEMI_COLON) {
+				guin_destroy_AST(x);
+				x->fail = true;
+				pState->errmsg = "Expected a semi-colon!";
+				return x;
+			}
+		}
+
+		return x;
 	}
 	// else if: see if its an end of a scope/namespace, else if its an expression, else, fail
 

@@ -60,6 +60,7 @@ char* guin_LexTokenEnum_to_string(guin_LexTokenEnum e)
         case guin_TK_SEMI_COLON:     return ";";
         case guin_TK_DOT:            return ".";
         case guin_TK_COMMA:          return ",";
+        case guin_TK_not:            return "!";
 
         case guin_TK_GT:             return ">";
         case guin_TK_LT:             return "<";
@@ -138,6 +139,7 @@ static const struct guin_LexNodeCharToEnumData chartoken[] = {
     {.ch=';',       .type=guin_TK_SEMI_COLON},
     {.ch=',',       .type=guin_TK_COMMA},
 
+    {.ch='!',       .type=guin_TK_not},
     {.ch='=',       .type=guin_TK_ASSIGN},
     {.ch='<',       .type=guin_TK_LT},
     {.ch='>',       .type=guin_TK_GT},
