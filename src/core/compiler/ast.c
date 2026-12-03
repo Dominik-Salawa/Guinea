@@ -679,7 +679,7 @@ guin_ASTScope guin_init_ASTScope(void)
     return x;
 }
 
-// does NOT deepcopy pointers in it, just a lightcopy, BEWARE
+// does NOT deepcopy toadd, it will just copy the pointer, BEWARE
 bool 
 guin_add_AST_to_ASTScope(guin_ASTScope* x, guin_AST* toadd)
 {

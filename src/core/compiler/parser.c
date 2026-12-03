@@ -136,11 +136,15 @@ guin_eval_variable_parser(guin_ParseState* pState, const bool in_global_scope)
 	if (in_global_scope) {
 		guin_String* namespace = guin_get_current_Namespace_as_String_ptr(pState);
 		if (!namespace) goto out_of_mem_parser;
-		if (!guin_stringaddchar(namespace, ':')) goto out_of_mem_parser;
-		if (!guin_stringconcat(namespace, x->declarationAST.info.identifier)) goto out_of_mem_parser;
+		
+		if (namespace->length != 0) {
+			if (!guin_stringaddchar(namespace, ':')) goto out_of_mem_parser;
+			if (!guin_stringconcat(namespace, x->declarationAST.info.identifier)) goto out_of_mem_parser;
 
-		guin_clearstring_ptr(&x->declarationAST.info.identifier);
-		x->declarationAST.info.identifier = namespace;
+			guin_clearstring_ptr(&x->declarationAST.info.identifier);
+			x->declarationAST.info.identifier = namespace;
+		} else 
+			guin_clearstring_ptr(&namespace);
 	}
 
 	guin_advance_parser_MEM_SAFE(pState);
@@ -293,6 +297,7 @@ guin_AST*
 guin_eval_import_parser(guin_ParseState* pState, const bool in_global_scope)
 {
 	if (!pState) return NULL;
+
 	guin_AST* x = guin_init_AST_ptr(guiN_ASTNODE_IMPORT);
 	if (!x) return NULL;
 
@@ -334,7 +339,7 @@ guin_eval_import_parser(guin_ParseState* pState, const bool in_global_scope)
 	if (x->importAST.namespace_to_append->length == 0)
 		guin_clearstring_ptr(&x->importAST.namespace_to_append);
 
-	guin_printf("import %s under namespace %s\n", &x->importAST.file_to_import, x->importAST.namespace_to_append);
+	guin_log("import %s under namespace %s\n", &x->importAST.file_to_import, x->importAST.namespace_to_append);
 	return x;
 
 out_of_mem_parser:
@@ -408,17 +413,17 @@ guin_parse_segment(guin_ParseState* pState, const bool in_global_scope)
 			return x;
 
 		if (entry.requires_semi_colon) {
-			if (!guin_advance_parser(pState)) {
-				guin_destroy_AST_ptr(&x);
-				pState->err.out_of_mem = true;
-				return NULL;
-			}
-
-			if (pState->current.type != guin_TK_SEMI_COLON) {
+			if (pState->ahead.type != guin_TK_SEMI_COLON) {
 				guin_destroy_AST(x);
 				x->fail = true;
 				pState->errmsg = "Expected a semi-colon!";
 				return x;
+			}
+
+			if (!guin_advance_parser(pState)) {
+				guin_destroy_AST_ptr(&x);
+				pState->err.out_of_mem = true;
+				return NULL;
 			}
 		}
 
@@ -460,6 +465,19 @@ guin_parse_segment(guin_ParseState* pState, const bool in_global_scope)
 		x->fail = true;
 		guin_destroy_ExpressionAST_ptr(&expr);
 		return x;
+	}
+
+	if (pState->ahead.type != guin_TK_SEMI_COLON) {
+		pState->errmsg = "Expected a semi-colon!";
+		x->fail = true;
+		guin_destroy_ExpressionAST_ptr(&expr);
+		return x;
+	}
+
+	if (!guin_advance_parser(pState)) {
+		guin_destroy_ExpressionAST_ptr(&expr);
+		guin_destroy_AST_ptr(&x);
+		return NULL;
 	}
 
 	x->expressionAST = *expr;
