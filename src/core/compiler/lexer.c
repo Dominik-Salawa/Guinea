@@ -417,7 +417,7 @@ bool guin_init_LexState(guin_LexState* lState, guin_String* file_content)
 
 	for (size_t i = 0; i < file_content->length; ++i)
 		str[i] = file_content->content[i];
-	str[file_content->length] = 0;
+	str[file_content->length] = '\0';
 
     x.string         = str;
     x.str_length     = file_content->length;
@@ -430,7 +430,8 @@ bool guin_init_LexState(guin_LexState* lState, guin_String* file_content)
 }
 void guin_destroy_LexState(guin_LexState* x)
 {
-	guin_mfree(x->string);
+	if (!x) return;
+	if (x->string) guin_mfree(x->string);
 }
 
 

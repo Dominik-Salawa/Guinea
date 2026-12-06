@@ -258,5 +258,6 @@ typedef struct guin_AST {
 } guin_AST;
 guin_AST* guin_init_AST_ptr(guin_ASTNodeType nodetype);
 void guin_destroy_AST(guin_AST* g_ast);
+void guin_destroy_AST_ptr(guin_AST** g_ast);
 
 #endif

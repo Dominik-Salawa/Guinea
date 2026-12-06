@@ -8,7 +8,7 @@
 #include "parse-state.h"
 #include "ast.h"
 
-guin_AST* guin_parse_segment(guin_ParseState* pState, const bool in_global_scope);
+guin_AST* guin_parse_segment(guin_ParseState* pState);
 
 #define guin_is_op(LexTokenType)  ((LexTokenType) <= guin_TK_LT_EQU && (LexTokenType) >= guin_TK_ASSIGN)
 #define guin_pState_prev          (pState->prev)

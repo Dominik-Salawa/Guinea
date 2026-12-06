@@ -671,7 +671,7 @@ bool guin_add_arg_to_FunctionAST(guin_FunctionAST* x, guin_ASTDatatype datatype)
 guin_ASTScope guin_init_ASTScope(void)
 {
     guin_ASTScope x = (guin_ASTScope){0};
-    x.size = 6;
+    x.size = 4;
     x.nodes = guin_malloc(sizeof(guin_AST) * x.size);
     if (!x.nodes) {
         return (guin_ASTScope){0};
@@ -679,18 +679,18 @@ guin_ASTScope guin_init_ASTScope(void)
     return x;
 }
 
-// does NOT deepcopy toadd, it will just copy the pointer, BEWARE
+// does NOT deepcopy toadd, it will just light-copy toadd, BEWARE
 bool 
 guin_add_AST_to_ASTScope(guin_ASTScope* x, guin_AST* toadd)
 {
     if (!x) return false;
 
-    if (x->length >= x->size) {
+    if (!x->nodes || x->length >= x->size) {
         size_t original_size = x->size;
         if (x->size > 0) {
             while (x->length >= x->size) x->size *= 2;
         } else {
-            x->size = 32;
+            x->size = 4;
         }
         guin_AST* tmp = guin_remalloc(x->nodes, x->size * sizeof(guin_AST));
         if (!tmp) {
@@ -770,8 +770,8 @@ guin_destroy_AST(guin_AST* g_ast)
 		case guiN_ASTNODE_IMPORT:	   { guin_destroy_ImportAST(&g_ast->importAST); 				       break; }
 
         case guin_ASTNODE_NULL:                  break;
-        case guin_ASTNODE_CLEAR_LOCAL_SLOT:      break;
         case guin_ASTNODE_END:                   break;
+        case guin_ASTNODE_CLEAR_LOCAL_SLOT:      break;
         case guin_ASTNODE_IGNORE:                break;
         case guin_ASTNODE_BREAK:                 break;
         case guin_ASTNODE_CONTINUE:              break;

@@ -93,9 +93,10 @@ guin_destroy_ParseScopeNode(guin_ParseScopeNode** pScope)
         guin_destroy_VariableInfoAST(&pScope_ref->var_info.arr[i]);
     }
 
+	guin_destroy_ASTScope(&pScope_ref->scope_nodes);
     guin_mfree(pScope_ref->var_info.arr);
     pScope_ref->var_info.arr = NULL;
-    guin_mfree(pScope_ref);
+    guin_mfree(*pScope);
     *pScope = NULL;
 }
 
@@ -124,6 +125,7 @@ guin_add_ParseScopeNode(guin_ParseState* pState, guin_ScopeType scopetype, guin_
     return true;
 }
 
+// x is meant to be empty
 bool 
 guin_pop_ParseScopeNode(guin_ParseState* pState, guin_ASTScope* x)
 {
@@ -138,14 +140,15 @@ guin_pop_ParseScopeNode(guin_ParseState* pState, guin_ASTScope* x)
     guin_ParseScopeNode* current = pState->scope_top;
     pState->scope_top = current->prev;
 
+	*x = current->scope_nodes;
+	current->scope_nodes = (guin_ASTScope){0};
+
     for (size_t i = 0; i < current->var_info.length; ++i) {
-        guin_log("slot:%d\n", current->var_info.arr[i].slot);
         guin_AST toadd = (guin_AST){
             .nodetype=guin_ASTNODE_CLEAR_LOCAL_SLOT,
-            .clearLocalSlotAST.slot = current->var_info.arr[i].slot-1
+            .clearLocalSlotAST.slot = current->var_info.arr[i].slot
         };
-        guin_add_AST_to_ASTScope(x, &toadd);
-        guin_log("added toadd\n");
+		if (!guin_add_AST_to_ASTScope(x, &toadd)) return false;
     }
 
     guin_destroy_ParseScopeNode(&current);
@@ -308,6 +311,7 @@ guin_destroy_ParseState(guin_ParseState* pState)
     while (top) {
         guin_ParseScopeNode* next = top->prev;
         guin_destroy_ParseScopeNode(&top);
+		guin_mfree(top);
         top = next;
     }
 
@@ -461,7 +465,12 @@ guin_find_Namespace(guin_ParseState* pState, const char** names, const size_t na
 	if (!pState || !names || names_len == 0) return NULL;
 
 	for (size_t i = 0; i < pState->namespacing.start->subnames.length; ++i) {
-		guin_NamespaceParseNode* x = guin_find_Namespace_in_Namespace(&pState->namespacing.start->subnames.names[i], names, names_len);
+		guin_NamespaceParseNode* namespace = &pState->namespacing.start->subnames.names[i];
+		for (size_t j = 0; j < names_len; ++j) {
+			if (strcmp(names[j], namespace->name) == 0)
+				return namespace;
+		}
+		guin_NamespaceParseNode* x = guin_find_Namespace_in_Namespace(namespace, names, names_len);
 		if (x) return x;
 	}
 
@@ -496,7 +505,13 @@ guin_log_Namespace(guin_NamespaceParseNode* parent)
 		return;
 	}
 
-	guin_log("%s\n", parent->name);
+	if (!parent->subnames.names) return;
+
+	if (parent->name)
+		guin_log("%s\n", parent->name);
+	else
+		guin_log("root\n");
+
 	guin_log_push_layer();
 	for (size_t i = 0; i < parent->subnames.length; ++i)
 		guin_log_Namespace(&parent->subnames.names[i]);

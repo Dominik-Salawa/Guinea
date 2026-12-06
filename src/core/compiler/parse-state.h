@@ -28,13 +28,13 @@ typedef enum guin_ScopeType {
     guin_SCOPE_LOOP_SCOPE_END,
 
 
-    guin_SCOPE_SCOPE
+    guin_SCOPE_SCOPE,
 } guin_ScopeType;
 
 typedef enum guin_ScopeSearchType {
     guin_SCOPE_SEARCH_GLOBAL,
     guin_SCOPE_SEARCH_FUNCTION,
-    guin_SCOPE_SEARCH_LOOP
+    guin_SCOPE_SEARCH_LOOP,
 } guin_ScopeSearchType;
 
 typedef struct guin_ParseScopeNode {

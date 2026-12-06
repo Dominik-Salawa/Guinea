@@ -4,7 +4,7 @@
 
 
 // it will move the parser forward by at least one, usually ending
-// on a field access dot (.) when it cant chain further
+// on a field access (:) when it cant chain further
 // ONLY call it when on the identifier
 guin_String*
 guin_expression_get_Namespace_string(guin_ParseState* pState)
@@ -121,29 +121,44 @@ guin_eval_expression_value_parser(guin_ParseState* pState, const bool in_global_
 				break;
 			}
 
-			guin_NamespaceParseNode* namespace = guin_find_Namespace(pState, (const char**)&guin_pState_current.string.content, 1);
-			if (namespace && guin_pState_ahead.type == guin_TK_DOT) {
-				guin_printf("%s\n", guin_expression_get_Namespace_string(pState));
-				exit(1);
-				break;
+			const char** namespace_to_find = (const char**)&guin_pState_current.string.content;
+			guin_NamespaceParseNode* namespace = guin_find_Namespace(pState, namespace_to_find, 1);
+
+			guin_String* identifier = NULL;
+			if (namespace && guin_pState_ahead.type == guin_TK_COLON) {
+				identifier = guin_expression_get_Namespace_string(pState);
+				if (!identifier || !guin_advance_parser(pState)) {
+					guin_clearstring_ptr(&identifier);
+					guin_destroy_ExpressionNodeAST_ptr(&x);
+					return NULL;
+				}
+			} else {
+				identifier = guin_init_String_ptr();
+				if (!identifier) {
+					guin_destroy_ExpressionNodeAST_ptr(&x);
+					return NULL;
+				}
 			}
 
-			guin_VariableInfoAST* info = guin_get_var_info(pState, guin_pState_current.string.content);
+			if (!guin_stringconcat(identifier, &pState->current.string)) {
+				guin_clearstring_ptr(&identifier);
+				guin_destroy_ExpressionNodeAST_ptr(&x);
+				return NULL;
+			}
+
+			guin_VariableInfoAST* info = guin_get_var_info(pState, identifier->content);
 			if (!info) {
 				x->fail = true;
 				pState->errmsg = "Identifier does not exist!";
+				guin_clearstring_ptr(&identifier);
 				break;
 			}
 
 			if (info->slot == 0) {
 				x->type = guin_EXPRNODE_GLOBAL_IDENTIFIER;
-				guin_String* str = guin_copystring_as_ptr(&guin_pState_current.string);
-				if (!str) {
-					guin_destroy_ExpressionNodeAST_ptr(&x);
-					return NULL;
-				}
-				x->data.identifier = str;
+				x->data.identifier = identifier;
 			} else {
+				guin_clearstring_ptr(&identifier);
 				x->type = guin_EXPRNODE_LOCAL_IDENTIFIER;
 				x->data.slot_num = info->slot;
 			}
