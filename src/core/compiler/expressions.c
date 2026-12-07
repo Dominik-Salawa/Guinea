@@ -283,8 +283,9 @@ guin_eval_expression_parser(guin_ParseState* pState, const bool in_global_scope)
 			chain->prev = current_place;
 			break;
 		}
-		// for x = a = 5, we want to make it so its a below to tree so it gets evaluated first
-		else if (x >= y && !(current_place->type == guin_EXPRNODE_ASSIGN && chain->type == guin_EXPRNODE_ASSIGN)) {
+		// for x = a = 5 or x ^ 2 ^ 3, we want to make it so its a right to left so it gets evaluated first
+		else if (x >= y && !(current_place->type == guin_EXPRNODE_ASSIGN && chain->type == guin_EXPRNODE_ASSIGN) 
+						&& !(current_place->type == guin_EXPRNODE_POW && chain->type == guin_EXPRNODE_POW)) {
 			current_place->right = chain->left;
 
 			guin_ExpressionNodeAST* to_be_ahead = current_place;
