@@ -432,7 +432,7 @@ void guin_destroy_LexState(guin_LexState* x)
 {
 	if (!x) return;
 	if (x->string) guin_mfree(x->string);
-	x->string = NULL;
+	*x = (guin_LexState){0};
 }
 
 
@@ -535,9 +535,8 @@ guin_LexToken guin_advance_lexer(guin_LexState* lState)
 
         // Checking if its just invalid characters and if it is then collect
         if (!guin_is_valid_identifier_char(guin_lState_char)) {
-            for (;!guin_is_valid_identifier_char(guin_lState_char) && guin_lState_char != ' ' && guin_lState_char != '\n' && guin_lState_char != '\t'; guin_increment_lexer(lState, 1)) {
+            for (;&guin_lState_char < lState->string + lState->str_length && !guin_is_valid_identifier_char(guin_lState_char) && guin_lState_char != ' ' && guin_lState_char != '\n' && guin_lState_char != '\t'; guin_increment_lexer(lState, 1))
                 guin_stringaddchar(&lToken.string, guin_lState_char);
-            }
             lToken.type = guin_TK_UNKNOWN;
         } else {
             char doing_decimal = 0;

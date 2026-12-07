@@ -242,8 +242,6 @@ guin_eval_namespace_parser(guin_ParseState* pState, const bool in_global_scope)
 		return x;
 	}
 
-	printf("current: %s\n", guin_LexTokenEnum_to_string(pState->current.type));
-
 	{
 		// namespacing are compile-time only things, no need
 		// to produce an actual valid AST Node
@@ -469,12 +467,18 @@ guin_parse_segment(guin_ParseState* pState)
 
 		return x;
 	}
-	// else if: see if its an end of a scope/namespace, else if its an expression, else, fail
+	// else if: see if its unknown, then see if its an end of a scope/namespace, else if its an expression, else, fail
 
 	guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_EXPRESSION);
 	if (!x) {
 		pState->err.out_of_mem = true;
 		return NULL;
+	}
+
+	if (pState->current.type == guin_TK_UNKNOWN) {
+		x->fail = true;
+		pState->errmsg = "Unknown token!";
+		return x;
 	}
 
 	guin_ExpressionAST* expr = guin_eval_expression_parser(pState, in_global_scope);
@@ -543,7 +547,6 @@ guin_compile_parser(guin_ParseState* pState, guin_ASTScope* a)
 
 		if (ast->fail) {
 			guin_ERROR_std_err_message(stderr, pState->filename, pState->lState.string, pState->errmsg, "", pState->current.line, pState->current.column, pState->current.length);
-			pState->lState.string = NULL;
 			guin_destroy_AST_ptr(&ast);
 			return guin_FAIL;
 		}
@@ -569,7 +572,6 @@ guin_compile_parser(guin_ParseState* pState, guin_ASTScope* a)
 out_of_mem_parser:
 	pState->err.out_of_mem = true;
 	guin_destroy_AST_ptr(&ast);
-	pState->lState.string = NULL;
 	return guin_MEM_FAIL;
 }
 

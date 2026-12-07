@@ -173,8 +173,60 @@ guin_eval_expression_value_parser(guin_ParseState* pState, const bool in_global_
 			break;
 		}
 
+		case guin_TK_PARENTHESIS_L:
+			if (!guin_advance_parser(pState)) {
+				return NULL;
+			}
+
+			guin_ExpressionAST* expr = guin_eval_expression_parser(pState, in_global_scope);
+			if (!expr) return NULL;
+
+			if (expr->empty) {
+				guin_destroy_ExpressionAST_ptr(&expr);
+				pState->errmsg = "Parenthesis left empty!";
+				x->fail = true;
+				return x;
+			}
+			if (expr->fail) {
+				guin_destroy_ExpressionAST_ptr(&expr);
+				if (!pState->errmsg) pState->errmsg = "Failed to fetch Parenthesis!";
+				x->fail = true;
+				return x;
+			}
+			if (expr->incomplete) {
+				guin_destroy_ExpressionAST_ptr(&expr);
+				if (!pState->errmsg) pState->errmsg = "Parenthesis left incomplete!";
+				x->fail = true;
+				return x;
+			}
+
+			guin_destroy_ExpressionNodeAST_ptr(&x);
+			x = expr->top;
+			expr->top = NULL;
+			guin_destroy_ExpressionAST_ptr(&expr);
+			
+			if (!guin_advance_parser(pState)) {
+				guin_destroy_ExpressionNodeAST_ptr(&x);
+				return NULL;
+			}
+
+			x->is_parenthesis = true;
+
+			if (pState->current.type != guin_TK_PARENTHESIS_R) {
+				pState->errmsg = "Parenthesis was left incomplete!";
+				x->fail = true;
+			}
+
+			return x;
+
+		case guin_TK_UNKNOWN:
+			x->fail = true;
+			pState->errmsg = "Unknown token!";
+			return x;
+
 		default:
 			x->empty = true;
+			break;
 	}
 
 	return x;
