@@ -209,6 +209,7 @@ typedef struct guin_ImportAST {
     guin_String  file_to_import;
     guin_String* namespace_to_append;
 } guin_ImportAST;
+void guin_destroy_ImportAST(guin_ImportAST* x);
 
 
 typedef struct guin_ReturnAST {

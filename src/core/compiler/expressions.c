@@ -116,13 +116,12 @@ guin_eval_expression_value_parser(guin_ParseState* pState, const bool in_global_
 
 		case guin_TK_Identifier: {
 			if (in_global_scope) {
-				x->fail = true;
 				pState->errmsg = "Global expressions can only have immediate values!";
+				x->fail = true;
 				break;
 			}
 
-			const char** namespace_to_find = (const char**)&guin_pState_current.string.content;
-			guin_NamespaceParseNode* namespace = guin_find_Namespace(pState, namespace_to_find, 1);
+			guin_NamespaceParseNode* namespace = guin_find_Namespace(pState, (const char**)&guin_pState_current.string.content, 1);
 
 			guin_String* identifier = NULL;
 			if (namespace && guin_pState_ahead.type == guin_TK_COLON) {
@@ -140,9 +139,17 @@ guin_eval_expression_value_parser(guin_ParseState* pState, const bool in_global_
 				}
 			}
 
+			if (pState->current.type != guin_TK_Identifier) {
+				pState->errmsg = "Expected an identifier!";
+				x->fail = true;
+				guin_clearstring_ptr(&identifier);
+				break;
+			}
+
 			if (!guin_stringconcat(identifier, &pState->current.string)) {
 				guin_clearstring_ptr(&identifier);
-				guin_destroy_ExpressionNodeAST_ptr(&x);
+				x->fail = true;
+				pState->errmsg = "Expected an identifier!";
 				return NULL;
 			}
 

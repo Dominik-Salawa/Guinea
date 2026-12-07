@@ -109,19 +109,6 @@ guin_add_ParseScopeNode(guin_ParseState* pState, guin_ScopeType scopetype, guin_
     guin_log("adding scope...\n");
     x->prev = pState->scope_top;
     pState->scope_top = x;
-
-    if (guin_log_on) {
-        int count = 0;
-        guin_ParseScopeNode* tmp = x;
-        guin_log("Layers:\n");
-        while (tmp) {
-            ++count;
-            guin_log(" - %d\n", tmp->scopetype);
-            tmp = tmp->prev;
-        }
-        guin_log("Scope depth: %d\n", count);
-    }
-
     return true;
 }
 
@@ -258,9 +245,7 @@ guin_get_var_info(guin_ParseState* pState, char* name)
     if (!pState || !name) return NULL;
     guin_ParseScopeNode* current = pState->scope_top;
     while (current) {
-        guin_log("checking %zu %zu\n", current->var_info.length, current->var_info.size);
         for (size_t i = 0; i < current->var_info.length; ++i) {
-            guin_log("comparing %s... %d\n", current->var_info.arr[i].identifier->content);
             if (strcmp(current->var_info.arr[i].identifier->content, name) == 0) {
                 return &current->var_info.arr[i];
             }

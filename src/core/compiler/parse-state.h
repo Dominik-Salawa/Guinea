@@ -119,6 +119,9 @@ typedef struct guin_ParseState {
     guin_ParseScopeNode* scope_base_aka_global;
     guin_LexState lState;
     char* errmsg;
+	
+	char* filename;
+	bool filename_is_rodata;
 
 	struct {
 		bool namespacing_depth;

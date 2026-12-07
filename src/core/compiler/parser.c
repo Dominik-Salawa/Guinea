@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
+#include "../errors.h"
 #include "../../etc/stdlib/stdio.h"
 #include "../../etc/strings.h"
 #include "../../etc/log.h"
@@ -147,6 +148,13 @@ guin_eval_variable_parser(guin_ParseState* pState, const bool in_global_scope)
 			guin_clearstring_ptr(&namespace);
 	}
 
+	if (guin_get_var_info(pState, x->declarationAST.info.identifier->content)) {
+		pState->errmsg = "Identifier already exists!";
+		guin_destroy_AST(x);
+		x->fail = true;
+		return x;
+	}
+
 	guin_advance_parser_MEM_SAFE(pState);
 
 	if (pState->current.type != guin_TK_ASSIGN) {
@@ -288,9 +296,9 @@ guin_eval_eof_parser(guin_ParseState* pState, const bool in_global_scope)
 {
 	if (!in_global_scope || !guin_IS_ROOT_NAMESPACE(pState->namespacing.current)) {
 		if (in_global_scope) {
-			pState->errmsg = "Reached the end of a file while in a namespace!";
+			pState->errmsg = "Reached EOF while in an unterminated namespace!";
 		} else {
-			pState->errmsg = "Reached the end of a file while in a scope!";
+			pState->errmsg = "Reached EOF while in an unterminated scope!";
 		}
 		guin_AST* x = guin_init_AST_ptr(guin_ASTNODE_NULL);
 		if (x) x->fail = true; else pState->err.out_of_mem = true;
@@ -420,7 +428,7 @@ guin_parse_segment(guin_ParseState* pState)
 	const bool in_global_scope = pState->scope_top == pState->scope_base_aka_global;
 
 	guin_ParseEvalLog entry = parse_table[pState->current.type];
-	printf("fetched %p %s\n", (void*)entry.func, guin_LexTokenEnum_to_string(pState->current.type));
+	guin_log("fetched %p %s\n", (void*)entry.func, guin_LexTokenEnum_to_string(pState->current.type));
 	if (entry.func) {
 		// if its allowed in global scopes
 		if (!(entry.status & guin_CAN_IN_GLOBAL_SCOPE) && in_global_scope) {
@@ -534,6 +542,7 @@ guin_compile_parser(guin_ParseState* pState, guin_ASTScope* a)
 		if (!ast) goto out_of_mem_parser;
 
 		if (ast->fail) {
+			guin_ERROR_std_err_message(stderr, pState->filename, pState->lState.string, pState->errmsg, "", pState->current.line, pState->current.column, pState->current.length);
 			pState->lState.string = NULL;
 			guin_destroy_AST_ptr(&ast);
 			return guin_FAIL;

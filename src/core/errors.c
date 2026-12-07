@@ -77,7 +77,7 @@ bool guin_ERROR_point_to_error(FILE* f, char* source, char* msg_next_to_ptr, siz
 
 bool guin_ERROR_std_err_message(FILE* f, char* filename, char* source, char* message, char* msg_next_to_ptr, size_t line, size_t column, size_t len)
 {
-    int printlen = fprintf(f, guin_COLOR_WHITE"GUINEA ERROR: %s:%zu:%zu | %s\n" , filename, line, column, message)-1;
+    int printlen = fprintf(f, guin_COLOR_WHITE"GUINEA ERROR: %s:%zu:%zu | %s\n" , (filename)? filename : "(file)", line, column, message)-1;
     for (int i = 0; i < printlen-7; ++i) putc('-',f);
     fprintf(f, guin_COLOR_CLEAR);
     putc('\n',f);

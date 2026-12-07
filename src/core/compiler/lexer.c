@@ -432,6 +432,7 @@ void guin_destroy_LexState(guin_LexState* x)
 {
 	if (!x) return;
 	if (x->string) guin_mfree(x->string);
+	x->string = NULL;
 }
 
 
