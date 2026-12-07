@@ -193,8 +193,9 @@ void guin_destroy_VariableDeclarationAST(guin_VariableDeclarationAST* x);
 
 // USED TO REPRESENT BOTH IF AND WHILE AST
 typedef struct guin_IfWhileAST {
-    guin_ASTScope nodes;
+    guin_ASTScope statements;
     guin_ExpressionAST* expression;
+	bool fresh_pop;
 } guin_IfWhileAST;
 guin_IfWhileAST guin_init_IfWhileAST(void);
 void guin_destroy_IfWhileAST(guin_IfWhileAST* x);

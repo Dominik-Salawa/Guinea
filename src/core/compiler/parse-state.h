@@ -42,6 +42,7 @@ typedef struct guin_ParseScopeNode {
     guin_ScopeType scopetype;
     guin_ASTDatatype ret_type;
 	guin_ASTScope scope_nodes;
+	guin_ExpressionAST* expression;
 
     struct {
         guin_VariableInfoAST* arr;

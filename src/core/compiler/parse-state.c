@@ -94,6 +94,7 @@ guin_destroy_ParseScopeNode(guin_ParseScopeNode** pScope)
     }
 
 	guin_destroy_ASTScope(&pScope_ref->scope_nodes);
+	guin_destroy_ExpressionAST_ptr(&pScope_ref->expression);
     guin_mfree(pScope_ref->var_info.arr);
     pScope_ref->var_info.arr = NULL;
     guin_mfree(*pScope);
@@ -105,14 +106,11 @@ guin_add_ParseScopeNode(guin_ParseState* pState, guin_ScopeType scopetype, guin_
 {
     guin_ParseScopeNode* x = guin_init_ParseScopeNode_ptr(scopetype, ret_type);
     if (!x) return false;
-
-    guin_log("adding scope...\n");
     x->prev = pState->scope_top;
     pState->scope_top = x;
     return true;
 }
 
-// x is meant to be empty
 bool 
 guin_pop_ParseScopeNode(guin_ParseState* pState, guin_ASTScope* x)
 {
@@ -127,16 +125,19 @@ guin_pop_ParseScopeNode(guin_ParseState* pState, guin_ASTScope* x)
     guin_ParseScopeNode* current = pState->scope_top;
     pState->scope_top = current->prev;
 
-	*x = current->scope_nodes;
-	current->scope_nodes = (guin_ASTScope){0};
 
-    for (size_t i = 0; i < current->var_info.length; ++i) {
-        guin_AST toadd = (guin_AST){
-            .nodetype=guin_ASTNODE_CLEAR_LOCAL_SLOT,
-            .clearLocalSlotAST.slot = current->var_info.arr[i].slot
-        };
-		if (!guin_add_AST_to_ASTScope(x, &toadd)) return false;
-    }
+	if (x) {
+		if (!x->nodes) *x = current->scope_nodes;
+		current->scope_nodes = (guin_ASTScope){0};
+
+		for (size_t i = 0; i < current->var_info.length; ++i) {
+			guin_AST toadd = (guin_AST){
+				.nodetype=guin_ASTNODE_CLEAR_LOCAL_SLOT,
+				.clearLocalSlotAST.slot = current->var_info.arr[i].slot
+			};
+			if (!guin_add_AST_to_ASTScope(x, &toadd)) return false;
+		}
+	}
 
     guin_destroy_ParseScopeNode(&current);
     return true;

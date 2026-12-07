@@ -725,7 +725,6 @@ guin_IfWhileAST
 guin_init_IfWhileAST(void)
 {
     guin_IfWhileAST x = (guin_IfWhileAST){0};
-    x.nodes = guin_init_ASTScope();
     return x;
 }
 
@@ -734,7 +733,7 @@ guin_destroy_IfWhileAST(guin_IfWhileAST* x)
 {
     if (!x) return;
     guin_destroy_ExpressionAST_ptr(&x->expression);
-    guin_destroy_ASTScope(&x->nodes);
+    guin_destroy_ASTScope(&x->statements);
 }
 
 
@@ -776,7 +775,7 @@ guin_destroy_AST(guin_AST* g_ast)
         case guin_ASTNODE_BREAK:                 break;
         case guin_ASTNODE_CONTINUE:              break;
     }
-    g_ast->nodetype = guin_ASTNODE_IGNORE;
+    g_ast->nodetype = guin_ASTNODE_NULL;
 }
 void guin_destroy_AST_ptr(guin_AST** g_ast)
 {

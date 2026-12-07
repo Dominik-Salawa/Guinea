@@ -356,7 +356,6 @@ guin_eval_import_parser(guin_ParseState* pState, const bool in_global_scope)
 	if (x->importAST.namespace_to_append->length == 0)
 		guin_clearstring_ptr(&x->importAST.namespace_to_append);
 
-	guin_log("import %s under namespace %s\n", &x->importAST.file_to_import, x->importAST.namespace_to_append);
 	return x;
 
 out_of_mem_parser:
@@ -378,6 +377,70 @@ guin_eval_scope_parser(guin_ParseState* pState, const bool in_global_scope)
 	return x;
 }
 
+
+guin_AST*
+guin_eval_if_while_parser(guin_ParseState* pState, const bool in_global_scope)
+{
+	if (!pState) return NULL;
+
+	guin_ExpressionAST* expr = NULL;
+	guin_AST* x = guin_init_AST_ptr((pState->current.type == guin_TK_if)? guin_ASTNODE_IF : guin_ASTNODE_WHILE);
+	if (!x) {
+		pState->err.out_of_mem = true;
+		return NULL;
+	}
+
+	guin_advance_parser_MEM_SAFE(pState);
+	if (pState->current.type != guin_TK_PARENTHESIS_L) {
+		pState->errmsg = "Expected `(`!";
+		x->fail = true;
+		return x;
+	}
+
+	guin_advance_parser_MEM_SAFE(pState);
+
+	expr = guin_eval_expression_parser(pState, in_global_scope);
+	if (!expr) goto out_of_mem_parser;
+
+	if (expr->fail) {
+		guin_destroy_ExpressionAST_ptr(&expr);
+		if (!pState->errmsg) pState->errmsg = "Failed to get an expression!";
+		x->fail = true;
+		return x;
+	}
+	else if (expr->incomplete) {
+		guin_destroy_ExpressionAST_ptr(&expr);
+		pState->errmsg = "Expression left incomplete!";
+		x->fail = true;
+		return x;
+	}
+	else if (expr->empty) {
+		guin_destroy_ExpressionAST_ptr(&expr);
+		pState->errmsg = "Expected an expression!";
+		x->fail = true;
+		return x;
+	}
+
+	guin_advance_parser_MEM_SAFE(pState);
+	if (pState->current.type != guin_TK_PARENTHESIS_R) {
+		guin_destroy_ExpressionAST_ptr(&expr);
+		pState->errmsg = "Expected `)`!";
+		x->fail = true;
+		return x;
+	}
+
+	if (!guin_add_ParseScopeNode(pState, (x->nodetype == guin_ASTNODE_IF)? guin_SCOPE_IF : guin_SCOPE_WHILE, guin_ASTDATATYPE_NULL))
+		goto out_of_mem_parser;
+
+	pState->scope_top->expression = expr;
+	x->ifWhileAST.fresh_pop = true;
+	return x;
+
+out_of_mem_parser:
+	guin_destroy_AST_ptr(&x);
+	guin_destroy_ExpressionAST_ptr(&expr);
+	return NULL;
+}
 
 
 guin_AST*
@@ -406,6 +469,9 @@ const static guin_ParseEvalLog parse_table[256] = {
 	[guin_TK_const]          = {guin_eval_variable_parser,     guin_CAN_IN_BOTH_SCOPE,		.requires_semi_colon=true},
 	[guin_TK_namespace]      = {guin_eval_namespace_parser,    guin_CAN_IN_GLOBAL_SCOPE,	.requires_semi_colon=false},
 	[guin_TK_import]		 = {guin_eval_import_parser,	   guin_CAN_IN_GLOBAL_SCOPE,	.requires_semi_colon=true},
+
+	[guin_TK_if]	     	 = {guin_eval_if_while_parser,	   guin_CAN_IN_LOCAL_SCOPE,	    .requires_semi_colon=false},
+	[guin_TK_while]  		 = {guin_eval_if_while_parser,	   guin_CAN_IN_LOCAL_SCOPE,	    .requires_semi_colon=false},
 
 	[guin_TK_CURLY_L]		 = {guin_eval_scope_parser, 	   guin_CAN_IN_BOTH_SCOPE,		.requires_semi_colon=false},
 	[guin_TK_SEMI_COLON]     = {guin_eval_ignore_tk_parser,    guin_CAN_IN_BOTH_SCOPE,   	.requires_semi_colon=false},
@@ -551,6 +617,13 @@ guin_compile_parser(guin_ParseState* pState, guin_ASTScope* a)
 			return guin_FAIL;
 		}
 
+		bool is_ifWhile = (ast->nodetype == guin_ASTNODE_IF || ast->nodetype == guin_ASTNODE_WHILE);
+
+		if (is_ifWhile && ast->ifWhileAST.fresh_pop) {
+			guin_destroy_AST_ptr(&ast);
+			continue;
+		}
+
 		if (ast->nodetype == guin_ASTNODE_IGNORE) {
 			guin_destroy_AST_ptr(&ast);
 			continue;
@@ -561,6 +634,42 @@ guin_compile_parser(guin_ParseState* pState, guin_ASTScope* a)
 			break;
 		}
 
+
+
+
+		bool is_ifWhile_top = pState->scope_top->scopetype == guin_SCOPE_IF || pState->scope_top->scopetype == guin_SCOPE_WHILE;
+		if (pState->scope_top->scope_nodes.length == 0 && is_ifWhile_top) {
+			guin_ParseScopeNode* top = pState->scope_top;
+			
+			while (top && (top->scopetype == guin_SCOPE_IF || top->scopetype == guin_SCOPE_WHILE)) {
+				guin_AST* ifWhile = guin_init_AST_ptr((top->scopetype == guin_SCOPE_IF)? guin_ASTNODE_IF : guin_ASTNODE_WHILE);
+				if (!ifWhile) goto out_of_mem_parser;
+				
+				ifWhile->ifWhileAST.expression = top->expression;
+				top->expression = NULL;
+
+				ifWhile->ifWhileAST.statements = guin_init_ASTScope();
+				if (!ifWhile->ifWhileAST.statements.nodes) {
+					guin_destroy_AST_ptr(&ifWhile);
+					goto out_of_mem_parser;
+				}
+
+				if (!guin_add_AST_to_ASTScope(&ifWhile->ifWhileAST.statements, ast)) {
+					guin_destroy_AST_ptr(&ifWhile);
+					goto out_of_mem_parser;
+				}
+
+				top = top->prev;
+				if (!guin_pop_ParseScopeNode(pState, &ifWhile->ifWhileAST.statements)) {
+					guin_destroy_AST_ptr(&ifWhile);
+					goto out_of_mem_parser;
+				}
+
+				guin_mfree(ast);
+				ast = ifWhile;
+			}
+		}
+		
 		if (!guin_add_AST_to_ASTScope(&pState->scope_top->scope_nodes, ast)) goto out_of_mem_parser;
 		guin_mfree(ast);
 	}
