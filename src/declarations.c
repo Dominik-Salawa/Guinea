@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 const size_t MAX_NAMESPACE_DEPTH = 10;
+const size_t MAX_SCOPE_DEPTH = 300;
 
 guin_number32 guin__NaN__(void)
 {

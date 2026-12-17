@@ -192,14 +192,18 @@ void guin_destroy_VariableDeclarationAST(guin_VariableDeclarationAST* x);
 
 
 // USED TO REPRESENT BOTH IF AND WHILE AST
+// also, no size as its not expected to shrink
+// their lengths
 typedef struct guin_IfWhileAST {
-    guin_ASTScope statements;
+    guin_ASTScope statement;
     guin_ExpressionAST* expression;
+
+	struct guin_IfWhileAST* else_elif_chain;
 	bool fresh_pop;
 } guin_IfWhileAST;
-guin_IfWhileAST guin_init_IfWhileAST(void);
+bool guin_init_IfWhileAST(guin_IfWhileAST* x);
 void guin_destroy_IfWhileAST(guin_IfWhileAST* x);
-
+guin_IfWhileAST* guin_bottom_of_if_chain(guin_IfWhileAST* x);
 
 typedef struct guin_ClearLocalSlotAST {
     guin_LOCAL_SLOT_INT slot;
@@ -233,7 +237,7 @@ typedef enum guin_ASTNodeType {
 	// should not be used for files, if you
 	// import a Guinea file, it should be embedded
 	// into the application
-	guiN_ASTNODE_IMPORT,
+	guin_ASTNODE_IMPORT,
 
     guin_ASTNODE_BREAK,
     guin_ASTNODE_CONTINUE,

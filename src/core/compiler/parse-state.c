@@ -92,10 +92,7 @@ guin_destroy_ParseScopeNode(guin_ParseScopeNode** pScope)
     for (size_t i = 0; i < pScope_ref->var_info.length; ++i) {
         guin_destroy_VariableInfoAST(&pScope_ref->var_info.arr[i]);
     }
-
-	guin_destroy_ASTScope(&pScope_ref->scope_nodes);
-	guin_destroy_ExpressionAST_ptr(&pScope_ref->expression);
-    guin_mfree(pScope_ref->var_info.arr);
+	guin_mfree(pScope_ref->var_info.arr);
     pScope_ref->var_info.arr = NULL;
     guin_mfree(*pScope);
     *pScope = NULL;
@@ -112,7 +109,7 @@ guin_add_ParseScopeNode(guin_ParseState* pState, guin_ScopeType scopetype, guin_
 }
 
 bool 
-guin_pop_ParseScopeNode(guin_ParseState* pState, guin_ASTScope* x)
+guin_pop_ParseScopeNode(guin_ParseState* pState, guin_ASTScope* x, bool dump_variable_out_of_scope_ast)
 {
     if (!pState) return false;
 
@@ -123,12 +120,9 @@ guin_pop_ParseScopeNode(guin_ParseState* pState, guin_ASTScope* x)
 
     // delete
     guin_ParseScopeNode* current = pState->scope_top;
-    pState->scope_top = current->prev;
 
-
-	if (x) {
-		if (!x->nodes) *x = current->scope_nodes;
-		current->scope_nodes = (guin_ASTScope){0};
+	if (dump_variable_out_of_scope_ast) {
+		if (!x) return false;
 
 		for (size_t i = 0; i < current->var_info.length; ++i) {
 			guin_AST toadd = (guin_AST){
@@ -139,6 +133,7 @@ guin_pop_ParseScopeNode(guin_ParseState* pState, guin_ASTScope* x)
 		}
 	}
 
+    pState->scope_top = current->prev;
     guin_destroy_ParseScopeNode(&current);
     return true;
 }

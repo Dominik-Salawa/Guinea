@@ -1,5 +1,5 @@
-#ifndef guin_VER_H
-#define guin_VER_H
+#ifndef guin_VER_h
+#define guin_VER_h
 
 #include "../../include/declarations.h"
 #define guin_MAJOR_VER   ((guin_ubyte)0)

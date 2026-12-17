@@ -683,7 +683,7 @@ guin_ASTScope guin_init_ASTScope(void)
 bool 
 guin_add_AST_to_ASTScope(guin_ASTScope* x, guin_AST* toadd)
 {
-    if (!x) return false;
+    if (!x || !toadd) return false;
 
     if (!x->nodes || x->length >= x->size) {
         size_t original_size = x->size;
@@ -721,19 +721,39 @@ guin_destroy_ASTScope(guin_ASTScope* x)
 
 
 
-guin_IfWhileAST 
-guin_init_IfWhileAST(void)
+// will init ASTScope
+bool 
+guin_init_IfWhileAST(guin_IfWhileAST* x)
 {
-    guin_IfWhileAST x = (guin_IfWhileAST){0};
-    return x;
+	*x = (guin_IfWhileAST){0};
+
+	guin_ASTScope astscope = guin_init_ASTScope();
+	if (!astscope.nodes) return false;
+
+	x->statement = astscope;
+    return true;
 }
 
 void 
 guin_destroy_IfWhileAST(guin_IfWhileAST* x)
 {
     if (!x) return;
-    guin_destroy_ExpressionAST_ptr(&x->expression);
-    guin_destroy_ASTScope(&x->statements);
+
+	guin_destroy_ASTScope(&x->statement);
+	guin_destroy_ExpressionAST_ptr(&x->expression);
+
+	guin_IfWhileAST* top = x->else_elif_chain;
+	while (top) {
+		guin_destroy_ASTScope(&top->statement);
+		guin_destroy_ExpressionAST_ptr(&top->expression);
+		
+		guin_IfWhileAST* next = (top)? top->else_elif_chain : NULL;
+		*top = (guin_IfWhileAST){0};
+		if (top) guin_mfree(top);
+		top = next;
+	}
+
+	*x = (guin_IfWhileAST){0};
 }
 
 
@@ -766,7 +786,7 @@ guin_destroy_AST(guin_AST* g_ast)
         case guin_ASTNODE_WHILE:       { guin_destroy_IfWhileAST(&g_ast->ifWhileAST);                      break; }
         case guin_ASTNODE_SCOPE:       { guin_destroy_ASTScope(&g_ast->scopeAST);                          break; }
         case guin_ASTNODE_RETURN:      { guin_destroy_ExpressionNodeAST_ptr(&g_ast->returnAST.expression); break; }
-		case guiN_ASTNODE_IMPORT:	   { guin_destroy_ImportAST(&g_ast->importAST); 				       break; }
+		case guin_ASTNODE_IMPORT:	   { guin_destroy_ImportAST(&g_ast->importAST); 				       break; }
 
         case guin_ASTNODE_NULL:                  break;
         case guin_ASTNODE_END:                   break;

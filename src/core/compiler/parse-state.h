@@ -20,6 +20,7 @@ typedef enum guin_ScopeType {
     guin_SCOPE_GLOBAL,
     guin_SCOPE_FUNCTION,
     guin_SCOPE_IF,
+    guin_SCOPE_ELSE,
 
 
     guin_SCOPE_LOOP_SCOPE_START,
@@ -41,8 +42,6 @@ typedef struct guin_ParseScopeNode {
     struct guin_ParseScopeNode* prev;
     guin_ScopeType scopetype;
     guin_ASTDatatype ret_type;
-	guin_ASTScope scope_nodes;
-	guin_ExpressionAST* expression;
 
     struct {
         guin_VariableInfoAST* arr;
@@ -133,7 +132,7 @@ typedef struct guin_ParseState {
 guin_ParseScopeNode* guin_init_ParseScopeNode_ptr(guin_ScopeType scopetype, guin_ASTDatatype ret_type);
 void guin_destroy_ParseScopeNode(guin_ParseScopeNode** pScope);
 bool guin_add_ParseScopeNode(guin_ParseState* pState, guin_ScopeType scopetype, guin_ASTDatatype ret_type);
-bool guin_pop_ParseScopeNode(guin_ParseState* pState, guin_ASTScope* x);
+bool guin_pop_ParseScopeNode(guin_ParseState* pState, guin_ASTScope* x, bool dump_variable_out_of_scope_ast);
 guin_ParseScopeNode* guin_get_descendant_of_Scope_ParseScopeNode(guin_ParseState* pState, guin_ScopeSearchType searchtype);
 guin_STATUS guin_add_ParseScopeNode_variable(guin_ParseState* pState, guin_VariableInfoAST** initialisation, guin_String* identifier, guin_ASTType* datatype, bool mutable);
 guin_VariableInfoAST* guin_get_var_info(guin_ParseState* pState, char* name);
