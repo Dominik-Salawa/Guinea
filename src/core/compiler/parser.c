@@ -509,6 +509,7 @@ guin_eval_if_while_parser(guin_ParseState* pState, const bool in_global_scope)
 			}
 			
 			if (!on_expression_if) {
+				guin_advance_parser_MEM_SAFE(pState);
 				guin_destroy_ExpressionAST_ptr(&expr);
 				guin_destroy_AST(x);
 				x->fail = true;
